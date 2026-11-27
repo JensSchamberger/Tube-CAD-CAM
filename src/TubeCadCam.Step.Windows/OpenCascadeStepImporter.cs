@@ -99,14 +99,16 @@ public sealed class OpenCascadeStepImporter : IStepImporter
         if (raw.TriangleCount == 0) return Result<TubeModel>.Failure("step.empty", "Der Körper enthält kein darstellbares Netz.");
         TubeAxisFrame? detectedFrame = axisDetector.Resolve();
         TubeAxisFrame frame = detectedFrame ?? TubeAxisFrame.FromGlobalBounds(raw.Bounds);
-        Vector3 reference = raw.Positions[0];
-        Vector3[] positions = raw.Positions.Select(position => frame.Project(position - reference)).ToArray();
+        var referenceTransform = new StepCoordinateTransform(raw.Positions[0], frame.X, frame.Y, frame.Z, detectedFrame is not null);
+        Vector3[] positions = raw.Positions.Select(referenceTransform.ToTubePoint).ToArray();
         Bounds3 bounds = Bounds3.Of(positions);
         Vector3 centre = bounds.Center;
         Vector3 offset = new(bounds.Min.X, centre.Y, centre.Z);
+        var coordinateTransform = new StepCoordinateTransform(
+            referenceTransform.ToSourcePoint(offset), frame.X, frame.Y, frame.Z, referenceTransform.IsAxisConfirmed);
         for (int i = 0; i < positions.Length; i++)
             positions[i] -= offset;
-        var mesh = new TriangleMesh(positions, raw.Normals.Select(frame.Project).ToArray(), raw.Indices);
+        var mesh = new TriangleMesh(positions, raw.Normals.Select(coordinateTransform.ToTubeDirection).ToArray(), raw.Indices);
         var topology = MeshTopology.Analyze(mesh);
         if (!topology.IsValidSolid)
             return Result<TubeModel>.Failure("step.invalid-mesh", "Der STEP-Körper ergibt kein geschlossenes, orientiertes Netz: " + topology);
@@ -119,7 +121,10 @@ public sealed class OpenCascadeStepImporter : IStepImporter
         using var volumeProperties = properties;
         var model = new TubeModel(new TubePart(Guid.NewGuid(), "STEP-Import", "Unbekannt", profile, length), [])
         {
-            ImportedBody = new ImportedStepBody(mesh, volumeProperties.Mass, length, profile, File.ReadAllText(path)),
+            ImportedBody = new ImportedStepBody(mesh, volumeProperties.Mass, length, profile, File.ReadAllText(path))
+            {
+                CoordinateTransform = coordinateTransform,
+            },
         };
         return detectedFrame is not null
             ? Result<TubeModel>.Success(model)

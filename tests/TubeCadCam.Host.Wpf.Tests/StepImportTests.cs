@@ -6,6 +6,7 @@ using TubeCadCam.Infrastructure;
 using TubeCadCam.Presentation;
 using TubeCadCam.Step.Windows;
 using Xunit.Abstractions;
+using Vector3 = TubeCadCam.Geometry.Vector3;
 
 namespace TubeCadCam.Host.Wpf.Tests;
 
@@ -78,6 +79,44 @@ public sealed class StepImportTests(ITestOutputHelper output)
             Assert.Equal(height, sizes[0], 5);
             Assert.Equal(width, sizes[1], 5);
         }
+
+        var transform = Assert.IsType<StepCoordinateTransform>(imported.Value.ImportedBody.CoordinateTransform);
+        Assert.True(transform.IsAxisConfirmed);
+        var sourceAxis = new Vector3(axis.X, axis.Y, axis.Z);
+        Vector3 axisInTube = transform.ToTubeDirection(sourceAxis);
+        Assert.Equal(1, Math.Abs(axisInTube.X), 8);
+        Assert.Equal(0, axisInTube.Y, 8);
+        Assert.Equal(0, axisInTube.Z, 8);
+        Assert.InRange((transform.ToSourceDirection(axisInTube) - sourceAxis).Length, 0, 1e-8);
+
+        var sourceStart = new Vector3(origin.X, origin.Y, origin.Z);
+        var widthDirection = new Vector3(xDirection.X, xDirection.Y, xDirection.Z);
+        var heightDirection = new Vector3(yDirection.X, yDirection.Y, yDirection.Z);
+        Vector3 sourceCenter = sourceStart + sourceAxis * (length / 2);
+        if (!round)
+            sourceCenter += widthDirection * (width / 2) + heightDirection * (height / 2);
+        Vector3 tubeCenter = transform.ToTubePoint(sourceCenter);
+        Assert.Equal(length / 2, tubeCenter.X, 8);
+        Assert.InRange(Math.Abs(tubeCenter.Y), 0, 0.01);
+        Assert.InRange(Math.Abs(tubeCenter.Z), 0, 0.01);
+        Assert.InRange((transform.ToSourcePoint(tubeCenter) - sourceCenter).Length, 0, 1e-8);
+
+        if (!round)
+        {
+            Vector3 mappedCorner = transform.ToTubePoint(sourceStart);
+            Assert.Contains(mesh.Positions, point => (point - mappedCorner).Length < 1e-6);
+        }
+
+        string document = Path.Combine(Path.GetTempPath(), $"tubecad-transform-{Guid.NewGuid():N}.json");
+        try
+        {
+            var store = new JsonModelDocumentStore();
+            Assert.True((await store.SaveAsync(document, imported.Value)).IsSuccess);
+            var loaded = await store.LoadAsync(document);
+            Assert.True(loaded.IsSuccess);
+            Assert.Equal(transform, loaded.Value.ImportedBody?.CoordinateTransform);
+        }
+        finally { File.Delete(document); }
     }
 
     [Fact]
@@ -94,6 +133,9 @@ public sealed class StepImportTests(ITestOutputHelper output)
         Assert.Equal("step.axis-unconfirmed", issue.Code);
         Assert.Equal(TubeCadCam.Domain.Common.IssueSeverity.Warning, issue.Severity);
         Assert.True(TubeSceneBuilder.Build(imported.Value).IsSuccess);
+        var transform = Assert.IsType<StepCoordinateTransform>(imported.Value.ImportedBody?.CoordinateTransform);
+        Assert.False(transform.IsAxisConfirmed);
+        Assert.Equal(new Vector3(0, -10, -10), transform.ToTubePoint(Vector3.Zero));
     }
 
     private static async Task<TubeCadCam.Domain.Common.Result<TubeModel>> WriteAndImportAsync(

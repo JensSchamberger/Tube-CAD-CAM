@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using TubeCadCam.Application.Functions;
 using TubeCadCam.Application.Services;
 using TubeCadCam.Cad;
@@ -74,6 +75,52 @@ public sealed class DocumentAndCatalogTests : IDisposable
         await store.SaveAsync(future, FullModel());
         await File.WriteAllTextAsync(future, (await File.ReadAllTextAsync(future)).Replace("\"SchemaVersion\": 1", "\"SchemaVersion\": 99"));
         Assert.Equal("document.version-too-new", (await store.LoadAsync(future)).Issues[0].Code);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("SourceOrigin")]
+    [InlineData("IsAxisConfirmed")]
+    [InlineData("TubeXAxis")]
+    public async Task Schema_2_loads_omitted_transform_and_rejects_corrupt_transform(string? corruptProperty)
+    {
+        var store = new JsonModelDocumentStore();
+        string path = Path.Combine(_dir, "import.tubecam.json");
+        var profile = new CustomProfile("Synthetic STEP", Polygon2.Rectangle(20, 10, Vector2.Zero), []);
+        var body = new ImportedStepBody(TriangleMesh.Empty, 12_000, 60, profile, "synthetic STEP source")
+        {
+            CoordinateTransform = new StepCoordinateTransform(Vector3.Zero,
+                new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1), true),
+        };
+        var model = TubeModelTests.NewModel(60, profile) with { ImportedBody = body };
+        Assert.True((await store.SaveAsync(path, model)).IsSuccess);
+
+        var doc = JsonNode.Parse(await File.ReadAllTextAsync(path))!.AsObject();
+        Assert.Equal(2, doc["SchemaVersion"]!.GetValue<int>());
+        var importedBody = doc["Model"]!["ImportedBody"]!.AsObject();
+        if (corruptProperty is null)
+            Assert.True(importedBody.Remove("CoordinateTransform"));
+        else
+        {
+            var transform = importedBody["CoordinateTransform"]!.AsObject();
+            if (corruptProperty == "TubeXAxis")
+                transform[corruptProperty]!["X"] = 2;
+            else
+                Assert.True(transform.Remove(corruptProperty));
+        }
+        await File.WriteAllTextAsync(path, doc.ToJsonString());
+
+        var loaded = await store.LoadAsync(path);
+        if (corruptProperty is not null)
+        {
+            Assert.False(loaded.IsSuccess);
+            Assert.Contains(loaded.Issues, issue => issue.Code == "document.load-failed");
+            return;
+        }
+        Assert.True(loaded.IsSuccess);
+        Assert.NotNull(loaded.Value.ImportedBody);
+        Assert.Equal(body.StepSource, loaded.Value.ImportedBody.StepSource);
+        Assert.Null(loaded.Value.ImportedBody.CoordinateTransform);
     }
 
     // ---- catalog (test data is clearly marked synthetic; the product ships no standard data) ----

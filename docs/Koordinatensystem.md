@@ -13,6 +13,14 @@ Maschinenachsen ist Aufgabe der Maschinenadapter im CAM-Layer (siehe offene Punk
 
 Das Weltsystem ist rechtshändig (`X × Y = Z`). Die 3D-Ansicht nutzt **+Z als „oben“**.
 
+## STEP-Koordinaten
+
+Ein neu importierter STEP-Körper speichert seinen Rohrnullpunkt und das rechtshändige Achsdreibein im von OpenCascade übertragenen Koordinatensystem. Die Vorwärtsabbildung zieht bei Punkten zuerst den Rohrnullpunkt ab und projiziert auf das Dreibein. Die Rückabbildung bildet die Linearkombination der Achsen und addiert bei Punkten den Rohrnullpunkt. Richtungen und Normalen verwenden ausschließlich die Rotation.
+
+Das Modell arbeitet in Millimetern. Der Referenzkorpus und die synthetischen Prüfkörper verwenden Millimeter. Die Transformation enthält keinen Skalierungsfaktor zu den numerischen Koordinaten einer STEP-Datei mit anderer Längeneinheit.
+
+`ImportedStepBody.CoordinateTransform` ist ein optionales Feld in Schema 2. Fehlt es in einem älteren Dokument, ist dessen ursprüngliche Positionierung aus der gespeicherten Vorschau allein unbekannt. Ein vorhandener Block muss Ursprung, alle drei Achsen und den Bestätigungsstatus enthalten. Der Loader weist einen unvollständigen Block oder ein ungültiges Dreibein zurück. Bei einem neuen Import mit globaler Vorschauachse ist die Transformation verfügbar und `IsAxisConfirmed` ist `false`. Frühere Programmversionen können Schema 2 lesen, verlieren die ergänzte Transformation jedoch beim erneuten Speichern.
+
 ## Feature-Positionierung
 * Ein Feature mit axialer Position `x` und Winkel `θ` sitzt dort, wo der Strahl vom Querschnittsursprung in Richtung `θ`
   die Außenkontur **zuletzt** trifft (äußerste Fläche). Trifft der Strahl die Kontur nicht (z. B. zur offenen Seite eines

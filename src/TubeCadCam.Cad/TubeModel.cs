@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using TubeCadCam.Domain;
 using TubeCadCam.Domain.Common;
 
@@ -37,4 +38,8 @@ public sealed record TubeModel(TubePart Part, IReadOnlyList<TubeFeature> Feature
     }
 }
 
-public sealed record ImportedStepBody(TubeCadCam.Geometry.TriangleMesh Mesh, double VolumeMm3, double LengthMm, TubeCadCam.Domain.Profiles.CustomProfile Section, string StepSource);
+public sealed record ImportedStepBody(TubeCadCam.Geometry.TriangleMesh Mesh, double VolumeMm3, double LengthMm, TubeCadCam.Domain.Profiles.CustomProfile Section, string StepSource)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StepCoordinateTransform? CoordinateTransform { get; init; }
+}

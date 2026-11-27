@@ -99,8 +99,6 @@ internal readonly record struct TubeAxisFrame(Vector3 X, Vector3 Y, Vector3 Z)
     private static readonly Vector3 WorldY = new(0, 1, 0);
     private static readonly Vector3 WorldZ = new(0, 0, 1);
 
-    public Vector3 Project(Vector3 value) => new(X.Dot(value), Y.Dot(value), Z.Dot(value));
-
     public static TubeAxisFrame FromDirection(Vector3 axis, Vector3 across)
     {
         TubeAxisFrame global = FromGlobalBounds(new(
