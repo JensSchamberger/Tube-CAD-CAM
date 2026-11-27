@@ -1,5 +1,15 @@
 # STEP-Referenzkorpus
 
+## P0 – analytische Ausrichtung
+
+Der Windows-Importer leitet Achskandidaten aus zylindrischen Flächen und aus Kreuzprodukten der flächenstärksten planaren Normalenrichtungen ab. Für die Bewertung zählt die analytisch berechnete Fläche der Zylinder mit paralleler Achse und der längs verlaufenden Ebenen. Die führende Richtung muss mehr als die Hälfte der Körperoberfläche erklären und bei mehreren Richtungen einen Vorsprung von mindestens zehn Prozent der Gesamtfläche haben. Die gefundene Basis richtet Vorschau und Querschnitt rechtshändig auf +X aus. Bei unklarem Ergebnis verwendet die Vorschau die globale Ausdehnung und meldet `step.axis-unconfirmed`. Wenn der mittige Schnitt getrennte Bereiche ergibt, meldet der Import `step.section-disconnected`. Das Dokumentmodell unterstützt einen Außenumriss mit eingeschlossenen Innenumrissen.
+
+Die Richtungsbewertung ist eine Heuristik. Kurze oder annähernd symmetrische Körper, große Querbohrungen und Flächen ohne analytische Klassifikation erfordern weitere Prüfung. Ein kurzes Testrohr mit 100 × 10 mm Querschnitt und 1 mm axialer Länge zeigt, dass die Flächenwertung allein eine Querachse auswählen kann. Der getrennte Querschnitt löst in diesem Fall eine Fehlermeldung aus. Das axiale Hüllmaß und der mittige CustomProfile-Querschnitt stammen weiterhin aus dem Darstellungsnetz. Originalkoordinaten bleiben im STEP-Quelltext erhalten. Eine reproduzierbare Transformation zurück in das ursprüngliche STEP-Koordinatensystem muss für spätere CAM-Aufgaben als eigener Datenvertrag ergänzt werden.
+
+Die zehn lokalen Referenzdateien deklarieren `CONFIG_CONTROL_DESIGN` (AP203) und Millimeter für Längen. Synthetische Testkörper haben separat definierte Sollmaße. AP214, AP242 und andere Längeneinheiten benötigen eigene Abnahmedaten.
+
+## Historischer Stand vom 21.11.2026
+
 Stand 21.11.2026. Alle zehn lokalen Referenzdateien wurden mit OpenCascade eingelesen. Der Windows-Importer ist über den vorhandenen Öffnen-Dialog erreichbar. Der Querschnitt wird in der Bauteilmitte aus dem Netz ermittelt. Die längste globale Achse wird zur Rohrachse X. Die Original-STEP-Daten und das Darstellungsnetz werden im Modelldokument gespeichert. Importierte Dokumente verwenden Schema 2. Bestehende Schema-1-Dokumente bleiben lesbar.
 
 Der Test `Reference_files_import_render_and_survive_save_reload` prüft alle Dateien, die Volumenabweichung, den Szenenaufbau, Speichern/Laden, Editorübernahme und das Zurücksetzen mit Neu. Voraussetzung ist `TUBECAD_STEP_DIR`. Die zehn Netze sind geschlossen und konsistent orientiert. Die maximale gemessene Volumenabweichung zum OpenCascade-Körper liegt unter 0,002 Prozent. 283 Kerntests und drei Windows-Tests bestanden.

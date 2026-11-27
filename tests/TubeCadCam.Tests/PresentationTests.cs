@@ -243,6 +243,7 @@ public sealed class EditorViewModelTests : IDisposable
 
         Assert.Equal("test", vm.Model!.Part.Name);
         Assert.Contains("Rohrachse konnte nicht bestätigt werden.", vm.Status);
+        Assert.Contains("Bitte Material prüfen und als Modell speichern.", vm.Status);
         Assert.False(vm.HasErrors);
     }
 

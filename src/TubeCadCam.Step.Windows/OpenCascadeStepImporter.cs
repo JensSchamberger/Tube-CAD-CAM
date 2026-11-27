@@ -63,12 +63,14 @@ public sealed class OpenCascadeStepImporter : IStepImporter
         BRepTools.Clean(geometry);
         using var mesher = new BRepMesh_IncrementalMesh(geometry, 0.005, false, 0.05, false);
         var builder = new MeshBuilder();
+        var axisDetector = new TubeAxisDetector();
         using var faces = new TopExp_Explorer(geometry, TopAbs_ShapeEnum.TopAbs_FACE);
         while (faces.More)
         {
             ct.ThrowIfCancellationRequested();
             using var current = faces.Current;
             using var face = new TopoDS_Face { TShape = current.TShape, Location = current.Location, Orientation = current.Orientation };
+            axisDetector.Observe(face);
             using var triangulation = BRep_Tool.Triangulation(face, out var location);
             using (location)
             using (var transform = location.Transformation)
@@ -95,24 +97,34 @@ public sealed class OpenCascadeStepImporter : IStepImporter
         }
         TriangleMesh raw = builder.ToMesh();
         if (raw.TriangleCount == 0) return Result<TubeModel>.Failure("step.empty", "Der Körper enthält kein darstellbares Netz.");
-        Bounds3 bounds = raw.Bounds;
-        Vector3 extent = bounds.Max - bounds.Min;
-        int axis = extent.X >= extent.Y && extent.X >= extent.Z ? 0 : extent.Y >= extent.Z ? 1 : 2;
-        Vector3 Rotate(Vector3 p) => axis switch { 0 => p, 1 => new(p.Y, p.Z, p.X), _ => new(p.Z, p.X, p.Y) };
-        Vector3 minimum = Rotate(bounds.Min), centre = Rotate(bounds.Center);
-        Vector3 Normalize(Vector3 p) { Vector3 r = Rotate(p); return new(r.X - minimum.X, r.Y - centre.Y, r.Z - centre.Z); }
-        var mesh = new TriangleMesh(raw.Positions.Select(Normalize).ToArray(), raw.Normals.Select(Rotate).ToArray(), raw.Indices);
+        TubeAxisFrame? detectedFrame = axisDetector.Resolve();
+        TubeAxisFrame frame = detectedFrame ?? TubeAxisFrame.FromGlobalBounds(raw.Bounds);
+        Vector3 reference = raw.Positions[0];
+        Vector3[] positions = raw.Positions.Select(position => frame.Project(position - reference)).ToArray();
+        Bounds3 bounds = Bounds3.Of(positions);
+        Vector3 centre = bounds.Center;
+        Vector3 offset = new(bounds.Min.X, centre.Y, centre.Z);
+        for (int i = 0; i < positions.Length; i++)
+            positions[i] -= offset;
+        var mesh = new TriangleMesh(positions, raw.Normals.Select(frame.Project).ToArray(), raw.Indices);
         var topology = MeshTopology.Analyze(mesh);
         if (!topology.IsValidSolid)
             return Result<TubeModel>.Failure("step.invalid-mesh", "Der STEP-Körper ergibt kein geschlossenes, orientiertes Netz: " + topology);
-        double length = mesh.Bounds.Max.X;
+        double length = bounds.Max.X - bounds.Min.X;
         CustomProfile profile = MeshSection.Extract(mesh, length * 0.5);
+        if (profile.Voids.Any(loop => loop.Vertices.Any(point => !profile.Outer.Contains(point))))
+            return Result<TubeModel>.Failure("step.section-disconnected",
+                "Der mittlere Querschnitt enthält getrennte Bereiche. Die Rohrachse oder der Profilquerschnitt konnte nicht bestätigt werden.");
         BRepGProp.VolumeProperties(geometry, out var properties, 1e-7);
         using var volumeProperties = properties;
         var model = new TubeModel(new TubePart(Guid.NewGuid(), "STEP-Import", "Unbekannt", profile, length), [])
         {
             ImportedBody = new ImportedStepBody(mesh, volumeProperties.Mass, length, profile, File.ReadAllText(path)),
         };
-        return Result<TubeModel>.Success(model);
+        return detectedFrame is not null
+            ? Result<TubeModel>.Success(model)
+            : Result<TubeModel>.Success(model, [new ValidationIssue("step.axis-unconfirmed",
+                "Die Rohrachse ist aus den analytischen Flächen nicht eindeutig bestimmbar. Die Vorschau verwendet eine globale Achse. Länge und Querschnitt sind ungeprüft.",
+                IssueSeverity.Warning)]);
     }
 }

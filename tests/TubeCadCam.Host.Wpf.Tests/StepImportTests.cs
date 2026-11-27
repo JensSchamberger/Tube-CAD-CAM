@@ -1,5 +1,7 @@
 using System.IO;
+using Occt;
 using TubeCadCam.Cad;
+using TubeCadCam.Domain.Profiles;
 using TubeCadCam.Infrastructure;
 using TubeCadCam.Presentation;
 using TubeCadCam.Step.Windows;
@@ -18,6 +20,97 @@ public sealed class RequiresStepFilesAttribute : FactAttribute
 
 public sealed class StepImportTests(ITestOutputHelper output)
 {
+    [Theory]
+    [InlineData(false, 120, 30, 22)]
+    [InlineData(true, 120, 30, 30)]
+    [InlineData(false, 1, 100, 10)]
+    public async Task Tilted_tube_recovers_its_length_and_cross_section(bool round, double length, double width, double height)
+    {
+        const double wall = 2;
+        var importer = new OpenCascadeStepImporter();
+        using var origin = new gp_Pnt(40, -80, 65);
+        using var axis = new gp_Dir(1, 2, 2);
+        using var across = new gp_Dir(2, -1, 0);
+        using var placement = new gp_Ax2(origin, axis, across);
+        using var xDirection = placement.XDirection;
+        using var yDirection = placement.YDirection;
+        using var innerOrigin = round
+            ? new gp_Pnt(origin.X, origin.Y, origin.Z)
+            : new gp_Pnt(origin.X + wall * (xDirection.X + yDirection.X),
+                origin.Y + wall * (xDirection.Y + yDirection.Y),
+                origin.Z + wall * (xDirection.Z + yDirection.Z));
+        using var innerPlacement = new gp_Ax2(innerOrigin, axis, across);
+        using BRepBuilderAPI_MakeShape outer = round
+            ? new BRepPrimAPI_MakeCylinder(placement, width / 2, length)
+            : new BRepPrimAPI_MakeBox(placement, width, height, length);
+        using BRepBuilderAPI_MakeShape inner = round
+            ? new BRepPrimAPI_MakeCylinder(innerPlacement, width / 2 - wall, length)
+            : new BRepPrimAPI_MakeBox(innerPlacement, width - 2 * wall, height - 2 * wall, length);
+        using var outerBody = outer.Shape;
+        using var innerBody = inner.Shape;
+        using var cut = new BRepAlgoAPI_Cut(outerBody, innerBody);
+        using var body = cut.Shape;
+        var imported = await WriteAndImportAsync(importer, body);
+        if (length == 1)
+        {
+            Assert.False(imported.IsSuccess);
+            Assert.Contains(imported.Issues, issue => issue.Code == "step.section-disconnected");
+            return;
+        }
+        Assert.True(imported.IsSuccess, string.Join("; ", imported.Issues.Select(issue => issue.Message)));
+        Assert.Empty(imported.Issues);
+        Assert.Equal(length, imported.Value.Part.LengthMm, 5);
+        var profile = Assert.IsType<CustomProfile>(imported.Value.Part.Profile);
+        Assert.Single(profile.Voids);
+        double area = round
+            ? Math.PI * (Math.Pow(width / 2, 2) - Math.Pow(width / 2 - wall, 2))
+            : width * height - (width - 2 * wall) * (height - 2 * wall);
+        Assert.InRange(profile.CrossSectionAreaMm2, area * 0.995, area * 1.005);
+        Assert.NotNull(imported.Value.ImportedBody);
+        Assert.Equal(area * length, imported.Value.ImportedBody.VolumeMm3, 4);
+        var mesh = imported.Value.ImportedBody.Mesh;
+        Assert.Equal(0, mesh.Bounds.Min.X, 8);
+        Assert.InRange(mesh.SignedVolume(), area * length * 0.995, area * length * 1.005);
+        if (!round)
+        {
+            double[] sizes = [profile.Outer.Bounds.Width, profile.Outer.Bounds.Height];
+            Array.Sort(sizes);
+            Assert.Equal(height, sizes[0], 5);
+            Assert.Equal(width, sizes[1], 5);
+        }
+    }
+
+    [Fact]
+    public async Task Ambiguous_cube_keeps_preview_with_axis_warning()
+    {
+        var importer = new OpenCascadeStepImporter();
+        using var box = new BRepPrimAPI_MakeBox(20, 20, 20);
+        using var body = box.Shape;
+
+        var imported = await WriteAndImportAsync(importer, body);
+
+        Assert.True(imported.IsSuccess, string.Join("; ", imported.Issues.Select(issue => issue.Message)));
+        var issue = Assert.Single(imported.Issues);
+        Assert.Equal("step.axis-unconfirmed", issue.Code);
+        Assert.Equal(TubeCadCam.Domain.Common.IssueSeverity.Warning, issue.Severity);
+        Assert.True(TubeSceneBuilder.Build(imported.Value).IsSuccess);
+    }
+
+    private static async Task<TubeCadCam.Domain.Common.Result<TubeModel>> WriteAndImportAsync(
+        OpenCascadeStepImporter importer, TopoDS_Shape body)
+    {
+        using var writer = new STEPControl_Writer();
+        string path = Path.Combine(Path.GetTempPath(), $"tubecad-tilted-{Guid.NewGuid():N}.step");
+        try
+        {
+            Assert.Equal(IFSelect_ReturnStatus.IFSelect_RetDone, writer.Transfer(body, STEPControl_StepModelType.STEPControl_AsIs));
+            Assert.Equal(IFSelect_ReturnStatus.IFSelect_RetDone, writer.Write(path));
+            using var stream = File.OpenRead(path);
+            return await importer.ImportAsync(stream);
+        }
+        finally { File.Delete(path); }
+    }
+
     [RequiresStepFiles]
     public async Task Reference_files_import_render_and_survive_save_reload()
     {
