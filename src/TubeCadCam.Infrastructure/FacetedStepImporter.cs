@@ -92,7 +92,7 @@ public sealed class FacetedStepImporter : IStepImporter
                 Vector2 a = outline[i], b = outline[(i + 1) % outline.Length];
                 int side = sides.FindIndex(f => f.Length == 4 &&
                     f.All(p => (Near(Coord(p, axis), low) || Near(Coord(p, axis), high)) && (Same(Project(p), a) || Same(Project(p), b))) &&
-                    f.Select(p => (Near(Coord(p, axis), low), Same(Project(p), a))).Distinct().Count() == 4);
+                    IsRectangularBoundary(f.Select(p => (Near(Coord(p, axis), low), Same(Project(p), a))).ToArray()));
                 if (side < 0) { valid = false; break; }
                 sides.RemoveAt(side);
             }
@@ -103,5 +103,17 @@ public sealed class FacetedStepImporter : IStepImporter
             return model;
         }
         throw new FormatException("Der Körper ist kein unterstütztes gerades, achsparalleles Polygonprofil.");
+    }
+
+    private static bool IsRectangularBoundary((bool AtStart, bool AtFirstVertex)[] corners)
+    {
+        if (corners.Distinct().Count() != 4) return false;
+        for (int i = 0; i < corners.Length; i++)
+        {
+            var (atStart, atFirstVertex) = corners[i];
+            var next = corners[(i + 1) % corners.Length];
+            if (atStart != next.AtStart && atFirstVertex != next.AtFirstVertex) return false;
+        }
+        return true;
     }
 }

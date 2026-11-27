@@ -5,8 +5,11 @@ namespace TubeCadCam.Tests;
 
 public class StepImportTests
 {
-    [Fact]
-    public async Task Faceted_prism_becomes_an_editable_profile()
+    [Theory]
+    [InlineData("#1,#5,#6,#2", true)]
+    [InlineData("#1,#6,#5,#2", false)]
+    [InlineData("#6,#5,#1,#2", true)]
+    public async Task Faceted_prism_requires_a_simple_side_boundary(string sideLoop, bool valid)
     {
         const string data = "ISO-10303-21;HEADER;ENDSEC;DATA;" +
             "#1=CARTESIAN_POINT('',(0.,0.,0.));#2=CARTESIAN_POINT('',(100.,0.,0.));" +
@@ -23,8 +26,15 @@ public class StepImportTests
             "#33=FACE('',(#23));#34=FACE('',(#24));#35=FACE('',(#25));" +
             "#40=CLOSED_SHELL('',(#30,#31,#32,#33,#34,#35));#41=FACETED_BREP('',#40);" +
             "#50=(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.));ENDSEC;END-ISO-10303-21;";
-        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(data));
+        string input = data.Replace("#1,#5,#6,#2", sideLoop, StringComparison.Ordinal);
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(input));
         var result = await new FacetedStepImporter().ImportAsync(stream);
+        if (!valid)
+        {
+            Assert.False(result.IsSuccess);
+            Assert.Contains(result.Issues, issue => issue.Code == "step.unsupported-geometry");
+            return;
+        }
         Assert.True(result.IsSuccess, string.Join(";", result.Issues.Select(i => i.Message)));
         Assert.Equal(100, result.Value.Part.LengthMm, 6);
         Assert.Equal(200, result.Value.Part.Profile.CrossSectionAreaMm2, 6);
