@@ -18,7 +18,7 @@ Stand 27.11.2026. Lokaler Branch `development/tube-weekend-2026-11-28`.
 
 ## Fortsetzung und Abnahme
 
-Als Nächstes die Hin- und Rücktransformation zwischen STEP- und Rohrkoordinaten im Dokument abbilden und mit vorhandenen Schema-1/2-Dokumenten sowie mit gedrehten STEP-Fixtures prüfen. Danach Profilmaße, Einheiten und Topologie für CAM validieren. Die Prioritäten stehen in `docs/Wochenende-P0.md`.
+Als Nächstes die Längeneinheiten mit geometrisch bekannten STEP-Dateien außerhalb des Millimeterfalls prüfen. AP214 und AP242 separat abdecken. Danach Profilmaße und Topologie aus B-Rep für CAM validieren. Die Prioritäten stehen in `docs/Wochenende-P0.md`.
 
 Die vier Simulationsabnahmen und der durchgängige STEP-zu-NC-Test stehen aus. Für die fachliche Abnahme werden Referenzmaße und Sollkonturen für Profile, Durchbrüche und Gehrungen benötigt. Maschinenprüfung erfordert belegte Kinematik, Spannmittel- und Kopfgeometrie, Technologiedaten und eine dokumentierte NC-Schnittstelle. Zur späteren Suite-Anbindung die vorhandenen ControlCenter-Verträge v1 mit dem zentralen Vertrag für Identitäten, Status, Material, Maschinen und Planung abgleichen.
 
@@ -28,3 +28,11 @@ Die vier Simulationsabnahmen und der durchgängige STEP-zu-NC-Test stehen aus. F
 - Vor dem Fix ergab die globale Bounding Box 106,53 mm und 102,36 mm für zwei gedrehte Rohre mit je 120 mm Soll-Länge. Die aktuelle Regression prüft Länge, Querschnittsfläche und Volumen und meldet den Würfel als mehrdeutig. Ein sicher erkanntes Gegenbeispiel zur Flächenwertung, das sehr kurze Rechteckrohr mit getrenntem mittigem Querschnitt, wird als `step.section-disconnected` abgewiesen.
 - Nach der Korrektur bestanden 286 Kerntests und sieben Windows-Tests ohne Überspringen, darunter der Durchlauf aller zehn lokalen AP203-Dateien. Der lokale Wissensexport enthält `TUBE-STEP-002`.
 - Die zuvor veröffentlichte Beta enthält den Stand `524505e`. Die neue Achserkennung ist im Testbuild geprüft.
+
+## P0-Fortsetzung · reversible STEP-Koordinaten
+
+`3046aea` ergänzt `StepCoordinateTransform.cs` und die optionale Transformation in `TubeModel.cs`. Die Windows-Importdateien übernehmen den tatsächlichen Rahmen der Netzprojektion. Die Testdateien `StepImportTests.cs` und `DocumentAndCatalogTests.cs` prüfen Rücktransformation, den Vorschauachsstatus, Speicherung, historische Dokumente und abgelehnte ungültige Transformationsblöcke. Die Koordinatenkonvention steht in `docs/Koordinatensystem.md`. Der Wissensexport enthält `TUBE-STEP-003`.
+
+290 Kerntests und sieben Windows-Tests bestanden ohne Überspringen. Der lokale AP203-Referenzkorpus war in beiden Läufen aktiviert. Bei älteren Schema-2-Dokumenten fehlt die Ursprungslage. Teilweise fehlende numerische Komponenten innerhalb eines vorhandenen Ursprungsvektors werden gemäß dem bestehenden Vektor-JSON-Vertrag mit 0 belegt. Die Achsbestätigung bleibt eine Aussage über die Importheuristik. Für Maße und Einheiten außerhalb der Testdaten ist eine separate Abnahme erforderlich.
+
+Die neue selbstenthaltende Windows-x64-Beta basiert auf `3046aea`. Sie enthält die analytische Achserkennung und die speicherbare STEP-Transformation. Start über `dist/Tube_CAD_CAM_Beta_Weekend_2026-11-29_STEP_Koordinaten/TubeCadCam.exe`. Die Begleitdateien bleiben im selben Ordner. Der Release-Build war erfolgreich und die veröffentlichte EXE zeigte im Starttest das Hauptfenster „Tube CAD/CAM“. STEP-Import und Dokument-Roundtrip wurden im separaten Windows-Testhost geprüft. Frühere Betas liegen weiterhin in ihren eigenen Ausgabeordnern.

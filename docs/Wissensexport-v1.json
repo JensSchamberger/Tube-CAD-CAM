@@ -27,6 +27,19 @@
       "commit": "f2b2a2d",
       "date": "2026-11-27",
       "limitations": ["Flächenwertung ist heuristisch.", "Hüllmaß und Querschnitt stammen aus dem Netz.", "Keine Profil- oder Fertigungsfreigabe."]
+    },
+    {
+      "id": "TUBE-STEP-003",
+      "category": "coordinate-transform",
+      "description": "Der Ursprung und das rechtshändige Achsdreibein erlauben die Rückabbildung von Rohrpunkten in das von OpenCascade übertragene Koordinatensystem. Richtungen verwenden ausschließlich die Rotation. Schema 2 ergänzt die Transformation optional.",
+      "source": "Synthetische STEP-Körper mit analytisch bekannter Lage und JSON-Roundtrip",
+      "component": "StepCoordinateTransform / ImportedStepBody / JsonModelDocumentStore",
+      "scope": "Importierte STEP-Körper im Windows-Importer und lokale Modelldokumente",
+      "status": "technically-confirmed",
+      "tests": ["TubeCadCam.Host.Wpf.Tests.StepImportTests.Tilted_tube_recovers_its_length_and_cross_section", "TubeCadCam.Host.Wpf.Tests.StepImportTests.Ambiguous_cube_keeps_preview_with_axis_warning", "TubeCadCam.Tests.DocumentAndCatalogTests.Schema_2_loads_omitted_transform_and_rejects_corrupt_transform"],
+      "commit": "3046aea",
+      "date": "2026-11-27",
+      "limitations": ["Mit Millimeterdateien geprüft.", "Bei globaler Vorschauachse bleibt die Achse unbestätigt.", "Altdokumente können ohne Lageinformation vorliegen."]
     }
   ]
 }
