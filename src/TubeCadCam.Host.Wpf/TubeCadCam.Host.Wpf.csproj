@@ -7,6 +7,7 @@
     <RootNamespace>TubeCadCam.Host.Wpf</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../TubeCadCam.Step.Windows/TubeCadCam.Step.Windows.csproj" />
     <ProjectReference Include="..\TubeCadCam.Presentation\TubeCadCam.Presentation.csproj" />
     <ProjectReference Include="..\TubeCadCam.Infrastructure\TubeCadCam.Infrastructure.csproj" />
     <ProjectReference Include="..\TubeCadCam.Application\TubeCadCam.Application.csproj" />
@@ -14,6 +15,7 @@
     <ProjectReference Include="..\TubeCadCam.Geometry\TubeCadCam.Geometry.csproj" />
   </ItemGroup>
   <ItemGroup>
+
     <!-- Shipped profile catalogs are copied next to the executable. -->
     <None Include="..\..\catalogs\**\*" Link="catalogs\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

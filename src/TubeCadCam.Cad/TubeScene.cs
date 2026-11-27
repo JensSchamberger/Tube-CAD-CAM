@@ -37,6 +37,13 @@ public static class TubeSceneBuilder
             return Result<TubeScene>.Failure(partIssues);
         }
 
+        if (model.ImportedBody is { } imported)
+        {
+            TriangleMesh mesh = imported.Mesh;
+            var failures = model.Features.Select(f => new FeatureFailure(f.Id, "step.edit-unsupported", "Zusätzliche Bearbeitungen am STEP-Körper benötigen die B-Rep-Bearbeitung.")).ToArray();
+            var importedSolid = new TubeSolid(mesh, Enumerable.Repeat(new FaceTag(SolidFaceKind.OuterSurface, 0, null, null), mesh.TriangleCount).ToArray(), [], [], failures, MeshTopology.Analyze(mesh));
+            return Result<TubeScene>.Success(new TubeScene(new ProfileSection(imported.Section.Outer, imported.Section.Voids), mesh, importedSolid, [], [], mesh.Bounds));
+        }
         ProfileDefinition profile = model.Part.Profile;
         ProfileSection section = ProfileSectionBuilder.Build(profile);
         var surface = new SectionSurface(section.Outer);

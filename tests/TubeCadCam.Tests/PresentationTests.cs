@@ -144,16 +144,18 @@ public class OrbitCameraTests
     }
 
     [Fact]
-    public void Orbit_changes_angles_and_clamps_elevation()
+    public void Orbit_rotates_across_poles_with_a_valid_camera_basis()
     {
         var c = new OrbitCamera();
         double az = c.AzimuthDeg;
         c.Orbit(50, 0);
         Assert.NotEqual(az, c.AzimuthDeg);
         c.Orbit(0, 100000);
-        Assert.Equal(OrbitCamera.MaxElevationDeg, c.ElevationDeg);
+        Assert.True(c.ElevationDeg > 90);
+        Assert.Equal(1, c.Right.Length, 9);
+        Assert.Equal(0, c.Right.Dot(c.LookDirection), 9);
         c.Orbit(0, -1000000);
-        Assert.Equal(OrbitCamera.MinElevationDeg, c.ElevationDeg);
+        Assert.True(c.ElevationDeg < -90);
     }
 
     [Fact]

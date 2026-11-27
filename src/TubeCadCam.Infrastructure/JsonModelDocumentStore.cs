@@ -10,7 +10,7 @@ public sealed record TubeModelDocument(int SchemaVersion, TubeModel Model);
 
 public sealed class JsonModelDocumentStore : IModelDocumentStore
 {
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
     public async Task<Result> SaveAsync(string path, TubeModel model, CancellationToken ct = default)
@@ -20,7 +20,7 @@ public sealed class JsonModelDocumentStore : IModelDocumentStore
             string tmp = path + ".tmp";
             await using (FileStream fs = File.Create(tmp))
             {
-                await JsonSerializer.SerializeAsync(fs, new TubeModelDocument(CurrentSchemaVersion, model), Options, ct);
+                await JsonSerializer.SerializeAsync(fs, new TubeModelDocument(model.ImportedBody is null ? 1 : CurrentSchemaVersion, model), Options, ct);
             }
 
             File.Move(tmp, path, overwrite: true);
@@ -45,7 +45,7 @@ public sealed class JsonModelDocumentStore : IModelDocumentStore
 
             return doc.SchemaVersion switch
             {
-                CurrentSchemaVersion => Result<TubeModel>.Success(doc.Model),
+                1 or CurrentSchemaVersion => Result<TubeModel>.Success(doc.Model),
                 > CurrentSchemaVersion => Result<TubeModel>.Failure("document.version-too-new", $"Schema version {doc.SchemaVersion} is newer than supported ({CurrentSchemaVersion})."),
                 _ => Result<TubeModel>.Failure("document.version-unsupported", $"Schema version {doc.SchemaVersion} is not supported."),
             };

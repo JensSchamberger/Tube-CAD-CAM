@@ -17,11 +17,13 @@ public sealed class MainViewModel : ViewModelBase
 {
     private readonly IModelDocumentStore? _store;
     private readonly IFileDialogService? _dialogs;
+    private readonly IStepImporter? _stepImporter;
     private Guid _partId = Guid.NewGuid();
     private string _name = "Rohr 1";
     private string _materialId = "S235";
     private double _lengthMm = 1000;
     private TubeModel? _model;
+    private ImportedStepBody? _importedBody;
     private TubeScene? _scene;
     private IReadOnlyList<ValidationIssue> _issues = [];
     private FeatureViewModel? _selected;
@@ -38,10 +40,11 @@ public sealed class MainViewModel : ViewModelBase
     {
     }
 
-    public MainViewModel(IModelDocumentStore? store, IProfileCatalogProvider? catalogs, IFileDialogService? dialogs)
+    public MainViewModel(IModelDocumentStore? store, IProfileCatalogProvider? catalogs, IFileDialogService? dialogs, IStepImporter? stepImporter = null)
     {
         _store = store;
         _dialogs = dialogs;
+        _stepImporter = stepImporter;
         ProfileEditor = new ProfileEditorViewModel();
         ProfileEditor.ProfileChanged += (_, _) => OnEdited();
         Library = catalogs is null ? null : new ProfileLibraryViewModel(catalogs);
@@ -214,7 +217,7 @@ public sealed class MainViewModel : ViewModelBase
             if (feature is not null) { features.Add(feature); }
         }
 
-        var model = new TubeModel(new TubePart(_partId, _name, _materialId, profile, _lengthMm), features);
+        var model = new TubeModel(new TubePart(_partId, _name, _materialId, profile, _lengthMm), features) { ImportedBody = _importedBody };
         issues.AddRange(model.Validate());
         Model = model;
         Result<TubeScene> scene = TubeSceneBuilder.Build(model);
@@ -244,6 +247,7 @@ public sealed class MainViewModel : ViewModelBase
 
     public void NewDocument()
     {
+        _importedBody = null;
         _suspend = true;
         try
         {
@@ -268,6 +272,7 @@ public sealed class MainViewModel : ViewModelBase
         _suspend = true;
         try
         {
+            _importedBody = model.ImportedBody;
             _partId = model.Part.Id;
             Name = model.Part.Name;
             MaterialId = model.Part.MaterialId;
@@ -320,6 +325,21 @@ public sealed class MainViewModel : ViewModelBase
 
     public async Task OpenPathAsync(string path, CancellationToken ct = default)
     {
+        if (string.Equals(Path.GetExtension(path), ".step", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(Path.GetExtension(path), ".stp", StringComparison.OrdinalIgnoreCase))
+        {
+            if (_stepImporter is null) { Status = "STEP-Import ist nicht verfügbar."; return; }
+            await using var stream = File.OpenRead(path);
+            Result<TubeModel> imported = await _stepImporter.ImportAsync(stream, ct);
+            if (!imported.IsSuccess) { Status = "STEP-Import fehlgeschlagen: " + imported.Issues[0].Message; return; }
+            LoadModel(imported.Value, null);
+            Name = Path.GetFileNameWithoutExtension(path);
+            _isDirty = true;
+            OnPropertyChanged(nameof(IsDirty));
+            OnPropertyChanged(nameof(Title));
+            Status = "STEP importiert. Bitte Material prüfen und als Modell speichern.";
+            return;
+        }
         if (_store is null) { return; }
         Result<TubeModel> r = await _store.LoadAsync(path, ct);
         if (!r.IsSuccess) { Status = "Öffnen fehlgeschlagen: " + r.Issues[0].Message; return; }

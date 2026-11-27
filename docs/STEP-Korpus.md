@@ -1,5 +1,16 @@
-# STEP-Referenzkorpus (Rohre/Profile)
+# STEP-Referenzkorpus
 
+Stand 21.11.2026. Alle zehn lokalen Referenzdateien wurden mit OpenCascade eingelesen. Der Windows-Importer ist über den vorhandenen Öffnen-Dialog erreichbar. Der Querschnitt wird in der Bauteilmitte aus dem Netz ermittelt. Die längste globale Achse wird zur Rohrachse X. Die Original-STEP-Daten und das Darstellungsnetz werden im Modelldokument gespeichert. Importierte Dokumente verwenden Schema 2. Bestehende Schema-1-Dokumente bleiben lesbar.
+
+Der Test `Reference_files_import_render_and_survive_save_reload` prüft alle Dateien, die Volumenabweichung, den Szenenaufbau, Speichern/Laden, Editorübernahme und das Zurücksetzen mit Neu. Voraussetzung ist `TUBECAD_STEP_DIR`. Die zehn Netze sind geschlossen und konsistent orientiert. Die maximale gemessene Volumenabweichung zum OpenCascade-Körper liegt unter 0,002 Prozent. 283 Kerntests und drei Windows-Tests bestanden.
+
+Bei HSample.stp wird der eigentliche Volumenkörper verwendet. Zusätzliche freie Flächendarstellungen gehören nicht zum Körpernetz. SquareSample.stp wird aus einzelnen Hüllen mit einer Verbindungstoleranz von 0,01 mm aufgebaut und anschließend auf gültige Netztopologie geprüft. Die Triangulierung verwendet 0,005 mm lineare und 0,05 Radiant Winkelabweichung.
+
+Zusätzliche Bohrungen und Schnitte am importierten Körper werden derzeit als nicht angewendet gemeldet. Änderungen von Länge und Profil erzeugen Validierungsfehler. Die Erkennung vorhandener Bearbeitungen als einzelne editierbare Features und die B-Rep-Bearbeitung sind offen. Die globale Achsenausrichtung ist für beliebig gedrehte Bauteile noch zu erweitern.
+
+Windows-Tests ausführen mit gesetztem `TUBECAD_STEP_DIR` und `dotnet test tests/TubeCadCam.Host.Wpf.Tests`. Die STEP-Dateien bleiben außerhalb des Repositorys.
+
+## Historische Bestandsaufnahme vor dem Windows-Import
 Status: **Infrastruktur vorbereitet, reale Daten nicht verfuegbar.**
 
 ## Datenquelle

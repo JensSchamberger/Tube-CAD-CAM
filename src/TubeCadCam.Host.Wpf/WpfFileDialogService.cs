@@ -9,7 +9,7 @@ public sealed class WpfFileDialogService : IFileDialogService
 
     public string? PickFileToOpen()
     {
-        var dlg = new OpenFileDialog { Filter = Filter, CheckFileExists = true };
+        var dlg = new OpenFileDialog { Filter = "STEP (*.step;*.stp)|*.step;*.stp|" + Filter, CheckFileExists = true };
         return dlg.ShowDialog() == true ? dlg.FileName : null;
     }
 

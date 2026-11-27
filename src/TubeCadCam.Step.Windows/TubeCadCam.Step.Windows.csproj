@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0-windows</TargetFramework><PlatformTarget>x64</PlatformTarget></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Occt.NET" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
+    <Reference Include="Occt.NET"><HintPath>$(PkgOcct_NET)/lib/net8.0-windows7.0/x64/Occt.NET.dll</HintPath></Reference>
+    <ProjectReference Include="../TubeCadCam.Application/TubeCadCam.Application.csproj" />
+    <ProjectReference Include="../TubeCadCam.Cad/TubeCadCam.Cad.csproj" />
+    <Content Include="$(PkgOcct_NET)/build/occt/x64/*.dll" Link="occt/x64/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(PkgOcct_NET)/lib/net8.0-windows7.0/x64/Ijwhost.dll" Link="Ijwhost.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

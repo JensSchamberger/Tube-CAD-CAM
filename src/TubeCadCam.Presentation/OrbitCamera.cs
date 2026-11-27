@@ -33,14 +33,14 @@ public sealed class OrbitCamera
     }
 
     public Vector3 LookDirection => (Target - Position).Normalized();
-    public Vector3 Right => LookDirection.Cross(new Vector3(0, 0, 1)).Normalized();
+    public Vector3 Right => new Vector3(-Math.Sin(AzimuthDeg * Math.PI / 180), Math.Cos(AzimuthDeg * Math.PI / 180), 0);
     public Vector3 UpDirection => Right.Cross(LookDirection).Normalized();
 
     /// <summary>Rotates by a mouse movement in pixels (dragging right turns the model to the right).</summary>
     public void Orbit(double dxPixels, double dyPixels, double degreesPerPixel = 0.4)
     {
         AzimuthDeg -= dxPixels * degreesPerPixel;
-        ElevationDeg = Math.Clamp(ElevationDeg + (dyPixels * degreesPerPixel), MinElevationDeg, MaxElevationDeg);
+        ElevationDeg += dyPixels * degreesPerPixel;
         Raise();
     }
 

@@ -6,6 +6,7 @@ namespace TubeCadCam.Cad;
 /// <summary>Editable CAD model of one tube part: the part definition plus its machining features.</summary>
 public sealed record TubeModel(TubePart Part, IReadOnlyList<TubeFeature> Features)
 {
+    public ImportedStepBody? ImportedBody { get; init; }
     public Guid Id => Part.Id;
 
     public TubeModel AddFeature(TubeFeature feature) => this with { Features = [.. Features, feature] };
@@ -16,5 +17,24 @@ public sealed record TubeModel(TubePart Part, IReadOnlyList<TubeFeature> Feature
 
     public TubeModel RemoveFeature(Guid featureId) => this with { Features = Features.Where(f => f.Id != featureId).ToArray() };
 
-    public IReadOnlyList<ValidationIssue> Validate() => TubeModelValidator.Validate(this);
+    public IReadOnlyList<ValidationIssue> Validate()
+    {
+        var issues = TubeModelValidator.Validate(this).ToList();
+        if (ImportedBody is { } imported && Math.Abs(Part.LengthMm - imported.LengthMm) > 1e-6)
+            issues.Add(new ValidationIssue("step.length-locked", "Die Länge des importierten Körpers kann erst mit B-Rep-Bearbeitung geändert werden."));
+        if (ImportedBody is { } body)
+        {
+            var expected = new[] { body.Section.Outer }.Concat(body.Section.Voids).ToArray();
+            var actual = Part.Profile is TubeCadCam.Domain.Profiles.CustomProfile custom
+                ? new[] { custom.Outer }.Concat(custom.Voids).ToArray() : [];
+            bool same = actual.Length == expected.Length && actual.Zip(expected).All(pair =>
+                pair.First.Vertices.Count == pair.Second.Vertices.Count &&
+                pair.First.Vertices.Zip(pair.Second.Vertices).All(points => (points.First - points.Second).Length <= 0.001));
+            if (!same)
+                issues.Add(new ValidationIssue("step.profile-locked", "Das Profil des importierten Körpers kann erst mit B-Rep-Bearbeitung geändert werden."));
+        }
+        return issues;
+    }
 }
+
+public sealed record ImportedStepBody(TubeCadCam.Geometry.TriangleMesh Mesh, double VolumeMm3, double LengthMm, TubeCadCam.Domain.Profiles.CustomProfile Section, string StepSource);
