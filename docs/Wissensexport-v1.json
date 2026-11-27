@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "project": "Tube-CAD-CAM",
+  "entries": [
+    {
+      "id": "TUBE-STEP-001",
+      "category": "geometry-validation",
+      "description": "Eine rechteckige Seitenkontur muss zyklisch über Kanten verlaufen. Eine Kante zwischen diagonal gegenüberliegenden Ecken ist ungültig.",
+      "source": "Reproduzierbarer Test mit synthetischem FACETED_BREP-Prisma",
+      "component": "FacetedStepImporter",
+      "scope": "Achsparallele facettierte Millimeterprismen",
+      "status": "technically-confirmed",
+      "tests": ["TubeCadCam.Tests.StepImportTests.Faceted_prism_requires_a_simple_side_boundary"],
+      "commit": "524505e",
+      "date": "2026-11-27",
+      "limitations": ["Nur der separate facettierte Importpfad ist betroffen.", "Keine fachliche oder maschinenseitige Freigabe."]
+    }
+  ]
+}
