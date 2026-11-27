@@ -14,6 +14,19 @@
       "commit": "524505e",
       "date": "2026-11-27",
       "limitations": ["Nur der separate facettierte Importpfad ist betroffen.", "Keine fachliche oder maschinenseitige Freigabe."]
+    },
+    {
+      "id": "TUBE-STEP-002",
+      "category": "geometry-analysis",
+      "description": "Analytische Ebenen und Zylinder liefern für zwei frei orientierte Teströhren eine reproduzierbare Längsrichtung. Bei geringer oder gleichwertiger Flächenunterstützung bleibt eine Vorschau mit Warnung möglich. Ein mittiger Schnitt mit getrennten Umrissen kann auf eine falsch bewertete Querachse hinweisen.",
+      "source": "OpenCascade-STEP-Import mit synthetisch erzeugtem Rundrohr, Rechteckrohr, kurzem Rechteckrohr und Würfel",
+      "component": "OpenCascadeStepImporter / TubeAxisDetector",
+      "scope": "Windows-STEP-Ausrichtung für analytisch beschriebene Testkörper",
+      "status": "technically-confirmed",
+      "tests": ["TubeCadCam.Host.Wpf.Tests.StepImportTests.Tilted_tube_recovers_its_length_and_cross_section", "TubeCadCam.Host.Wpf.Tests.StepImportTests.Ambiguous_cube_keeps_preview_with_axis_warning"],
+      "commit": "f2b2a2d",
+      "date": "2026-11-27",
+      "limitations": ["Flächenwertung ist heuristisch.", "Hüllmaß und Querschnitt stammen aus dem Netz.", "Keine Profil- oder Fertigungsfreigabe."]
     }
   ]
 }
