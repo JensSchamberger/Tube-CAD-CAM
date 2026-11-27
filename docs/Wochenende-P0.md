@@ -31,6 +31,6 @@ Der erste Testlauf im Sandbox-Kontext baute die Kernprojekte, brach aber beim Ve
 
 - P1: Topologische Kontur-IDs und gekennzeichnete unbekannte Fälle. Danach technologische Operationen, Transformationen und Achsprüfungen anhand konfigurierter Testmaschinen.
 - P2: Simulation und künftigen Postprozessor aus derselben CAM-Bewegungsfolge speisen. Rechteckrohr, Rundrohr und Grenzwertfehler als erste Abnahmen. Für Zeiten und Kollisionen die vorhandene Datenbasis ausweisen.
-- P3: Stangenbelegung um Spann- und Restlängenregeln erweitern, manuelle Bearbeitung validieren und die vierte Abnahme ergänzen, eine vollständige gemischte Stange.
+- P3: Stangenbelegung um Spann- und Restlängenregeln erweitern und manuelle Bearbeitung validieren. Die Rohstangensimulation verwendet die gemeinsamen CAM-Bewegungen und individuelle Teilepositionen. Die vollständige gemischte Stange ist ein eigener Abnahmetest. Der [Entwicklungsplan zur Rohstangensimulation](Nesting-Simulation.md) beschreibt den Eingangsvertrag und die Abhängigkeiten.
 - P4: Lesbare Referenzausgabe aus den bereits simulierten Operationen. Herstellerschnittstelle und Maschinenabnahme als Voraussetzung der Produktionsfreigabe.
 - P5: End-to-End-Regression, separater Build, Wissensexport und Übergabe. Industrielle Anwendungstests benötigen belegte Sollgeometrie sowie fachlich und maschinenseitig bestätigte Parameter.
