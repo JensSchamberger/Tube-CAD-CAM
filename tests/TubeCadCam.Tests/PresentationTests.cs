@@ -1,3 +1,4 @@
+using TubeCadCam.Application.Ports;
 using TubeCadCam.Application.Services;
 using TubeCadCam.Cad;
 using TubeCadCam.Cam;
@@ -223,6 +224,27 @@ public sealed class EditorViewModelTests : IDisposable
 
     private MainViewModel NewVm(FakeDialogs? dialogs = null) =>
         new(new JsonModelDocumentStore(), new JsonProfileCatalogProvider(null, Path.Combine(_dir, "user.json")), dialogs ?? new FakeDialogs());
+
+    private sealed class WarningStepImporter(TubeModel model) : IStepImporter
+    {
+        public Task<Result<TubeModel>> ImportAsync(Stream step, CancellationToken ct = default) =>
+            Task.FromResult(Result<TubeModel>.Success(model,
+                [new ValidationIssue("step.axis-unconfirmed", "Rohrachse konnte nicht bestätigt werden.", IssueSeverity.Warning)]));
+    }
+
+    [Fact]
+    public async Task Step_import_warning_is_visible_after_a_successful_import()
+    {
+        string path = Path.Combine(_dir, "test.step");
+        await File.WriteAllTextAsync(path, "");
+        var vm = new MainViewModel(null, null, null, new WarningStepImporter(NewVm().Model!));
+
+        await vm.OpenPathAsync(path);
+
+        Assert.Equal("test", vm.Model!.Part.Name);
+        Assert.Contains("Rohrachse konnte nicht bestätigt werden.", vm.Status);
+        Assert.False(vm.HasErrors);
+    }
 
     [Fact]
     public void Initial_state_has_valid_model_and_3d_scene()

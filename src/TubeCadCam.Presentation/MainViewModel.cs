@@ -337,7 +337,9 @@ public sealed class MainViewModel : ViewModelBase
             _isDirty = true;
             OnPropertyChanged(nameof(IsDirty));
             OnPropertyChanged(nameof(Title));
-            Status = "STEP importiert. Bitte Material prüfen und als Modell speichern.";
+            Status = imported.Issues.Count == 0
+                ? "STEP importiert. Bitte Material prüfen und als Modell speichern."
+                : "STEP importiert. " + string.Join(" ", imported.Issues.Select(issue => issue.Message));
             return;
         }
         if (_store is null) { return; }
