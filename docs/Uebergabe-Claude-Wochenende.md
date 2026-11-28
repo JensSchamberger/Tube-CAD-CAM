@@ -40,3 +40,5 @@ Die neue selbstenthaltende Windows-x64-Beta basiert auf `3046aea`. Sie enthält 
 ## Rohstangensimulation
 
 Der im Kern umgesetzte Einstieg überträgt explizite lineare Bewegungen aus dem Rohrkoordinatensystem auf jede Teileinstanz der Stangenbelegung. Zusätzlich kann die Position in einem ausgewählten Segment abgefragt werden. Der nächste benötigte Eingang ist ein CAM-Bewegungsproduzent für validierte Konturen samt Trenn- und Positionierbewegungen. Danach folgen Kinematik und die WPF-Rohstangenansicht. Der bestehende Beta-Build enthält die neue Kernfunktion noch nicht. Umfang, Eingangsgrenzen und Abnahmeplan stehen in `docs/Nesting-Simulation.md`.
+
+Die Fortsetzung ergänzt die axiale Verschiebung im Nesting-Kern und die 3D-Szenenerzeugung in der Anwendungsschicht. Der Integrationstest beginnt mit einem automatischen Nesting, verschiebt eine Teileinstanz und prüft Nutzrest, 3D-Körper und abgetasteten Werkzeugpunkt im selben Koordinatensystem. Die neue Funktion ist in der Anwendungsschicht verfügbar. Die grafische Bedienung für beide Funktionen steht aus.

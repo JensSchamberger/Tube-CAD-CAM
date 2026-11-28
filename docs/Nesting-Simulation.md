@@ -16,3 +16,13 @@ Der CAM-Kern definiert mit `PartMotionProgram` eine Folge gerader Segmente im 3D
 4. Die Abnahme verwendet eine gemischte Rohstange mit mehreren Bauteilen, Trennschnitten und Restlänge. Die Geometrie, Reihenfolge, Bewegungsübergänge und Grenzen werden gegen unabhängig bekannte Sollwerte geprüft.
 
 Aktuell erzeugt der CAM-Planer Konturen im Entwurfsstatus. Der erste Abschnitt arbeitet mit explizit gelieferten Bewegungsdaten. Der Bereich für die Vorschau reicht axial vom Stangenanfang bis zum Stangenende. Die Prüfung dieses Bereichs bewertet weder die Freigängigkeit noch den Schnitt im Bereich benachbarter Teile. Abstände zwischen Segmenten und Teileinstanzen tragen keine abgeleitete Maschinenbewegung. Zykluszeit und Fertigungsfreigabe erfordern eigene Eingabedaten und Prüfungen.
+
+## Zweiter Entwicklungsabschnitt
+
+1. Eine Teileinstanz axial verschieben und Belegung, Beschnitt, Schnittspalt und Nutzrest erneut prüfen.
+2. Aus Rohprofil und CAD-Teilen eine 3D-Szene in Stangenkoordinaten erzeugen. Die Teilekörper beschreiben die CAD-Zielgeometrie. Die Wiedergabe tastet separat die gelieferten Segmente ab.
+3. Im Integrationstest dieselbe geänderte Position für Stangenbelegung, Teilekörper und aufgezeichnete Bewegung prüfen.
+
+`BarPlacementEditor.Move` ändert eine einzelne Teileinstanz innerhalb derselben Stange. Die Berechnung verwendet die Beschnitt- und Schnittspaltwerte der ursprünglichen Belegung. Der Nutzrest ist die zusammenhängende Länge hinter dem letzten Schnittspalt bis zum Endbeschnitt. Die Reihenfolge der Instanzen bleibt erhalten.
+
+`NestedBarSceneBuilder` erzeugt das Netz der Rohstange und die positionierten CAD-Zielkörper. Er prüft Material, Profildaten und Bauteillänge und meldet nicht darstellbare Bearbeitungen. Bei benutzerdefinierten Profilen müssen die Punktkoordinaten der Konturen übereinstimmen. Startpunkt und Laufrichtung einer Kontur können abweichen, die Reihenfolge der Innenkonturen muss übereinstimmen. Die Szene beschreibt Ausgangs- und Zielgeometrie. Der Werkzeugpunkt stammt aus den separat abgetasteten Segmenten. Die Bedienoberfläche, der zeitabhängige Materialabtrag und die Maschinenkinematik sind noch offen.
