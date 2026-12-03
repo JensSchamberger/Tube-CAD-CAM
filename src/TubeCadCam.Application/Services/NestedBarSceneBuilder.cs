@@ -16,6 +16,8 @@ public sealed record NestedBarScene(NestedBarMotionPlan Plan, TriangleMesh Stock
 public static class NestedBarSceneBuilder
 {
     private const double GeometryToleranceMm = 1e-6;
+    // Independent STEP tessellations may sample the same profile at different points.
+    private const double SectionMatchToleranceMm = 0.02;
 
     public static Result<NestedBarScene> Build(NestedBarMotionPlan plan, ProfileDefinition stockProfile,
         IReadOnlyDictionary<string, TubeModel> models)
@@ -31,6 +33,18 @@ public static class NestedBarSceneBuilder
 
         var stockModel = new TubeModel(new TubePart(Guid.Empty, stock.BarId, stock.MaterialId, stockProfile, stock.LengthMm), []);
         var stockScene = TubeSceneBuilder.Build(stockModel);
+        if (!stockScene.IsSuccess && stockProfile is CustomProfile custom)
+        {
+            // STEP mesh sections can contain redundant points along straight edges. Remove them
+            // for the stock extrusion so cap triangulation can avoid zero-area ears.
+            var simplified = custom with
+            {
+                Outer = RemoveCollinearPoints(custom.Outer),
+                Voids = custom.Voids.Select(RemoveCollinearPoints).ToArray(),
+            };
+            if (simplified.Outer != custom.Outer || !simplified.Voids.SequenceEqual(custom.Voids))
+                stockScene = TubeSceneBuilder.Build(stockModel with { Part = stockModel.Part with { Profile = simplified } });
+        }
         if (!stockScene.IsSuccess)
             return Result<NestedBarScene>.Failure(stockScene.Issues);
 
@@ -77,30 +91,79 @@ public static class NestedBarSceneBuilder
         return Result<NestedBarScene>.Success(new(plan, stockBody, parts.AsReadOnly(), Bounds3.Of(points)));
     }
 
-    private static bool ProfilesMatch(ProfileDefinition part, ProfileDefinition stock)
+    private static Polygon2 RemoveCollinearPoints(Polygon2 polygon)
+    {
+        var points = polygon.Vertices.ToList();
+        for (int i = points.Count - 1; i >= 0 && points.Count > 3; i--)
+        {
+            Vector2 previous = points[(i + points.Count - 1) % points.Count];
+            Vector2 next = points[(i + 1) % points.Count];
+            Vector2 chord = next - previous;
+            Vector2 offset = points[i] - previous;
+            double projection = offset.Dot(chord);
+            if (projection > 0 && projection < chord.Dot(chord) &&
+                Math.Abs(offset.Cross(chord)) <= Tolerance.Linear * chord.Length)
+                points.RemoveAt(i);
+        }
+
+        return points.Count == polygon.Vertices.Count ? polygon : new Polygon2(points);
+    }
+
+    internal static bool ProfilesMatch(ProfileDefinition part, ProfileDefinition stock)
     {
         if (part is CustomProfile partCustom && stock is CustomProfile stockCustom)
-            return partCustom.ProfileKey == stockCustom.ProfileKey &&
-                SameLoop(partCustom.Outer, stockCustom.Outer) &&
-                partCustom.Voids.Count == stockCustom.Voids.Count &&
-                partCustom.Voids.Zip(stockCustom.Voids).All(pair => SameLoop(pair.First, pair.Second));
+        {
+            if (partCustom.Voids.Count != stockCustom.Voids.Count || !SameLoop(partCustom.Outer, stockCustom.Outer))
+                return false;
+            var remaining = stockCustom.Voids.ToList();
+            foreach (Polygon2 loop in partCustom.Voids)
+            {
+                int match = remaining.FindIndex(other => SameLoop(loop, other));
+                if (match < 0)
+                    return false;
+                remaining.RemoveAt(match);
+            }
+            return true;
+        }
 
         return part == stock;
     }
 
     private static bool SameLoop(Polygon2 first, Polygon2 second)
     {
-        int count = first.Vertices.Count;
-        if (count != second.Vertices.Count) return false;
+        if (ReferenceEquals(first, second))
+            return true;
+        Bounds2 a = first.Bounds;
+        Bounds2 b = second.Bounds;
+        if ((a.Min - b.Min).Length > SectionMatchToleranceMm || (a.Max - b.Max).Length > SectionMatchToleranceMm)
+            return false;
+        return Near(first.Vertices, second.Vertices) && Near(second.Vertices, first.Vertices);
 
-        for (int start = 0; start < count; start++)
+        static bool Near(IReadOnlyList<Vector2> source, IReadOnlyList<Vector2> target)
         {
-            if (first.Vertices[0] != second.Vertices[start]) continue;
-            var indices = Enumerable.Range(1, count - 1);
-            if (indices.All(i => first.Vertices[i] == second.Vertices[(start + i) % count]) ||
-                indices.All(i => first.Vertices[i] == second.Vertices[(start + count - i) % count]))
-                return true;
+            for (int i = 0; i < source.Count; i++)
+            {
+                Vector2 midpoint = (source[i] + source[(i + 1) % source.Count]) * 0.5;
+                if (!WithinTolerance(source[i]) || !WithinTolerance(midpoint))
+                    return false;
+            }
+            return true;
+
+            bool WithinTolerance(Vector2 point)
+            {
+                for (int j = 0; j < target.Count; j++)
+                {
+                    Vector2 edge = target[(j + 1) % target.Count] - target[j];
+                    double squaredLength = edge.Dot(edge);
+                    if (squaredLength <= 0)
+                        continue;
+                    double t = Math.Clamp((point - target[j]).Dot(edge) / squaredLength, 0, 1);
+                    Vector2 delta = point - (target[j] + edge * t);
+                    if (delta.Dot(delta) <= SectionMatchToleranceMm * SectionMatchToleranceMm)
+                        return true;
+                }
+                return false;
+            }
         }
-        return false;
     }
 }

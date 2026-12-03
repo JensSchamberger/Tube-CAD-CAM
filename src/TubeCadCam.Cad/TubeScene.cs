@@ -1,3 +1,4 @@
+using TubeCadCam.Domain;
 using TubeCadCam.Domain.Common;
 using TubeCadCam.Domain.Profiles;
 using TubeCadCam.Geometry;
@@ -24,6 +25,10 @@ public sealed record TubeScene(
 {
     /// <summary>Features that are NOT part of the body because the subtraction could not be computed safely.</summary>
     public IReadOnlyList<FeatureFailure> Failures => Solid.Failures;
+
+    /// <summary>Verified closed lateral openings of a STEP body in tube coordinates.</summary>
+    public IReadOnlyList<IReadOnlyList<Vector3>>? InteriorContours { get; init; }
+    public TubeEndContours? EndContours { get; init; }
 }
 
 /// <summary>Creates the display geometry of a tube model. Pure CAD: no CAM or machine data involved.</summary>
@@ -42,7 +47,11 @@ public static class TubeSceneBuilder
             TriangleMesh mesh = imported.Mesh;
             var failures = model.Features.Select(f => new FeatureFailure(f.Id, "step.edit-unsupported", "Zusätzliche Bearbeitungen am STEP-Körper benötigen die B-Rep-Bearbeitung.")).ToArray();
             var importedSolid = new TubeSolid(mesh, Enumerable.Repeat(new FaceTag(SolidFaceKind.OuterSurface, 0, null, null), mesh.TriangleCount).ToArray(), [], [], failures, MeshTopology.Analyze(mesh));
-            return Result<TubeScene>.Success(new TubeScene(new ProfileSection(imported.Section.Outer, imported.Section.Voids), mesh, importedSolid, [], [], mesh.Bounds));
+            return Result<TubeScene>.Success(new TubeScene(new ProfileSection(imported.Section.Outer, imported.Section.Voids), mesh, importedSolid, [], [], mesh.Bounds)
+            {
+                InteriorContours = imported.InteriorContours,
+                EndContours = imported.EndContours,
+            });
         }
         ProfileDefinition profile = model.Part.Profile;
         ProfileSection section = ProfileSectionBuilder.Build(profile);
@@ -62,7 +71,6 @@ public static class TubeSceneBuilder
 
         var shapes = new List<FeatureShape>();
         var skipped = new List<Guid>();
-        double wall = Math.Max(profile.NominalWallThicknessMm, 0.1);
         Bounds2 sb = section.Outer.Bounds;
         double reach = Math.Sqrt((sb.Width * sb.Width) + (sb.Height * sb.Height));
 
@@ -77,17 +85,14 @@ public static class TubeSceneBuilder
             switch (f)
             {
                 case IWallCut cut:
-                    SurfacePoint? p = surface.Locate(cut.AngleDeg);
-                    if (p is null)
+                    FeatureShape? shape = BuildWallPreview(model.Part, surface, cut, f, reach);
+                    if (shape is null)
                     {
                         skipped.Add(f.Id);
                         break;
                     }
 
-                    double cx = cut.AxialCenter(length);
-                    Vector2 pos = p.Position, t = p.Tangent, nrm = p.Normal;
-                    Vector3 Map(Vector2 uv, double h) => new(cx + uv.X, pos.X + (t.X * uv.Y) + (nrm.X * h), pos.Y + (t.Y * uv.Y) + (nrm.Y * h));
-                    shapes.Add(new FeatureShape(f.Id, PrismBuilder.Build(cut.Outline(48, 8), Map, -1.5 * wall, 0.5 * wall)));
+                    shapes.Add(shape);
                     break;
 
                 case SlitFeature slit:
@@ -112,5 +117,27 @@ public static class TubeSceneBuilder
         }
 
         return Result<TubeScene>.Success(new TubeScene(section, body, solid, shapes, skipped, body.Bounds));
+    }
+
+    public static FeatureShape? BuildWallPreview(TubePart part, ProfileSection section, TubeFeature feature)
+    {
+        if (feature is not IWallCut cut || feature.ValidateParameters().Any(issue => issue.Severity == IssueSeverity.Error))
+            return null;
+        Bounds2 bounds = section.Outer.Bounds;
+        double reach = Math.Sqrt(bounds.Width * bounds.Width + bounds.Height * bounds.Height);
+        return BuildWallPreview(part, new SectionSurface(section.Outer), cut, feature, reach);
+    }
+
+    private static FeatureShape? BuildWallPreview(TubePart part, SectionSurface surface, IWallCut cut, TubeFeature feature, double reach)
+    {
+        if (surface.Locate(cut.AngleDeg, feature.FacePlacement) is not { } hit)
+            return null;
+        double wall = Math.Max(part.Profile.NominalWallThicknessMm, 0.1);
+        double center = cut.AxialCenter(part.LengthMm);
+        Vector3 Map(Vector2 uv, double h) => new(center + uv.X,
+            hit.Position.X + hit.Tangent.X * uv.Y + hit.Normal.X * h,
+            hit.Position.Y + hit.Tangent.Y * uv.Y + hit.Normal.Y * h);
+        return new FeatureShape(feature.Id, PrismBuilder.Build(cut.Outline(48, 8), Map,
+            cut.ThroughBody ? -reach : -1.5 * wall, 0.5 * wall));
     }
 }

@@ -126,7 +126,7 @@ public static class TubeModelValidator
             return;
         }
 
-        SurfacePoint? p = surface.Locate(cut.AngleDeg);
+        SurfacePoint? p = surface.Locate(cut.AngleDeg, f.FacePlacement);
         if (p is null)
         {
             issues.Add(new ValidationIssue("feature.no-surface", $"Feature {f.Id}: the angle {cut.AngleDeg}° does not hit the profile surface."));

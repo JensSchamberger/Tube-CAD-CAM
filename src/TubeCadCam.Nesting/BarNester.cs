@@ -8,11 +8,13 @@ namespace TubeCadCam.Nesting;
 /// </summary>
 public static class BarNester
 {
-    public static NestingResult Nest(IEnumerable<NestingPart> parts, IEnumerable<StockBar> stock, NestingSettings settings)
+    public static NestingResult Nest(IEnumerable<NestingPart> parts, IEnumerable<StockBar> stock, NestingSettings settings,
+        Func<string, string, double>? matingEndReduction = null)
     {
         ArgumentNullException.ThrowIfNull(parts);
         ArgumentNullException.ThrowIfNull(stock);
-        if (settings.KerfMm < 0 || settings.StartTrimMm < 0 || settings.EndTrimMm < 0)
+        if (settings.KerfMm < 0 || settings.StartTrimMm < 0 || settings.EndTrimMm < 0 ||
+            !double.IsFinite(settings.InterPartClearanceMm) || settings.InterPartClearanceMm < 0)
         {
             throw new ArgumentException("Kerf and trims must not be negative.", nameof(settings));
         }
@@ -39,8 +41,18 @@ public static class BarNester
             foreach (NestingPart item in items)
             {
                 double need = item.LengthMm + settings.KerfMm;
-                OpenBar? target = open.Where(o => o.Remaining >= need)
-                    .OrderBy(o => o.Remaining).ThenBy(o => o.Bar.BarId, StringComparer.Ordinal).FirstOrDefault();
+                var match = open.Select(bar =>
+                    {
+                        var last = bar.Placed[^1];
+                        double reduction = matingEndReduction?.Invoke(last.PartId, item.PartId) ?? 0;
+                        if (!double.IsFinite(reduction) || reduction < 0 || reduction >= Math.Min(last.LengthMm, item.LengthMm))
+                            reduction = 0;
+                        return (Bar: bar, Clearance: settings.InterPartClearanceMm - reduction);
+                    })
+                    .Where(candidate => candidate.Bar.Remaining >= need + candidate.Clearance)
+                    .OrderBy(candidate => candidate.Bar.Remaining - candidate.Clearance)
+                    .ThenBy(candidate => candidate.Bar.Bar.BarId, StringComparer.Ordinal).FirstOrDefault();
+                OpenBar? target = match.Bar;
 
                 if (target is null)
                 {
@@ -55,6 +67,11 @@ public static class BarNester
                     available.RemoveAt(idx);
                     target = new OpenBar(bar, bar.LengthMm - settings.StartTrimMm - settings.EndTrimMm, settings.StartTrimMm);
                     open.Add(target);
+                }
+                else
+                {
+                    target.Cursor += match.Clearance;
+                    target.Remaining -= match.Clearance;
                 }
 
                 target.Placed.Add(new PlacedPart(item.PartId, target.Cursor, item.LengthMm));

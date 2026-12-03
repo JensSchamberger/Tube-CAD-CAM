@@ -5,18 +5,23 @@ using TubeCadCam.Nesting;
 
 namespace TubeCadCam.Application.Services;
 
-/// <summary>The supplied motion geometry for one placement, expressed in stock coordinates.</summary>
+/// <summary>The motion geometry for one placement, expressed in stock coordinates.</summary>
 public sealed record PlacedPartMotions(PlacedPart Placement, IReadOnlyList<PartMotion> Motions);
 
-/// <summary>Ordered placement groups. The plan contains only motions explicitly provided for those parts.</summary>
-public sealed record NestedBarMotionPlan(BarAssignment Assignment, IReadOnlyList<PlacedPartMotions> Parts);
+/// <summary>Motion groups indexed in the supplied placement order.</summary>
+public sealed record NestedBarMotionPlan(BarAssignment Assignment, IReadOnlyList<PlacedPartMotions> Parts)
+{
+    public IReadOnlyList<NestedBarCutReference>? CutSequence { get; init; }
+    public IReadOnlyDictionary<NestedBarCutReference, double>? BevelAngles { get; init; }
+}
 
 public static class NestedBarMotionComposer
 {
     private const double AxialToleranceMm = 1e-6;
 
     public static Result<NestedBarMotionPlan> Compose(
-        BarAssignment assignment, IReadOnlyDictionary<string, PartMotionProgram> programs)
+        BarAssignment assignment, IReadOnlyDictionary<string, PartMotionProgram> programs,
+        Func<PlacedPart, PlacedPart, bool>? hasVerifiedSharedEnd = null)
     {
         ArgumentNullException.ThrowIfNull(assignment);
         ArgumentNullException.ThrowIfNull(programs);
@@ -31,16 +36,20 @@ public static class NestedBarMotionComposer
             return Result<NestedBarMotionPlan>.Failure("simulation.placement-empty", "Die Belegung enthält keine Bauteile.");
 
         double previousEnd = 0;
+        PlacedPart? previous = null;
         foreach (PlacedPart part in placements.OrderBy(part => part.OffsetMm))
         {
             double end = part.OffsetMm + part.LengthMm;
             if (string.IsNullOrWhiteSpace(part.PartId) ||
                 !double.IsFinite(part.OffsetMm) || part.OffsetMm < 0 ||
                 !double.IsFinite(part.LengthMm) || part.LengthMm <= 0 ||
-                part.OffsetMm < previousEnd - AxialToleranceMm || end > stockLength + AxialToleranceMm)
+                (part.OffsetMm < previousEnd - AxialToleranceMm &&
+                    (previous is null || hasVerifiedSharedEnd?.Invoke(previous, part) != true)) ||
+                end > stockLength + AxialToleranceMm)
                 return Result<NestedBarMotionPlan>.Failure("simulation.placement-invalid",
                     $"Bauteil '{part.PartId}' überlappt ein anderes Bauteil, liegt außerhalb der Rohstange oder hat ungültige Maße.");
             previousEnd = end;
+            previous = part;
         }
         if (previousEnd + assignment.RemnantMm > stockLength + AxialToleranceMm)
             return Result<NestedBarMotionPlan>.Failure("simulation.stock-invalid", "Die Restlänge überschreitet das Rohstangenende.");

@@ -25,6 +25,8 @@ public static class ParameterLabels
         ["Depth"] = "Tiefe [mm]",
         ["InnerCornerRadius"] = "Innenradius [mm]",
         ["TiltAngle"] = "Neigung [°]",
+        ["OutsideDiameter"] = "Außendurchmesser [mm]",
+        ["InsertionTilt"] = "Einsteckwinkel [°]",
         ["TiltAxisAngle"] = "Neigungsachse [°]",
     };
 
@@ -41,6 +43,7 @@ public static class ProfileKindLabels
         ProfileKind.U => "U-Profil",
         ProfileKind.L => "L-Profil",
         ProfileKind.I => "I-Profil",
+        ProfileKind.H => "H-Träger",
         ProfileKind.Custom => "Benutzerdefiniert",
         _ => k.ToString(),
     };

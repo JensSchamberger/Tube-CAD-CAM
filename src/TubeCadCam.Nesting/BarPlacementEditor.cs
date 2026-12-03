@@ -21,7 +21,7 @@ public static class BarPlacementEditor
         if (!double.IsFinite(offsetMm))
             return Result<BarAssignment>.Failure("nesting.placement-offset", "Die Teileposition muss eine endliche Millimeterangabe sein.");
         if (!IsNonNegativeFinite(settings.KerfMm) || !IsNonNegativeFinite(settings.StartTrimMm) ||
-            !IsNonNegativeFinite(settings.EndTrimMm))
+            !IsNonNegativeFinite(settings.EndTrimMm) || !IsNonNegativeFinite(settings.InterPartClearanceMm))
             return Result<BarAssignment>.Failure("nesting.placement-settings", "Schnittspalt und Beschnitte müssen endlich und nicht negativ sein.");
 
         double stockLength = assignment.Bar.LengthMm;
@@ -33,6 +33,7 @@ public static class BarPlacementEditor
         placements[placementIndex] = placements[placementIndex] with { OffsetMm = offsetMm };
 
         double tailStart = settings.StartTrimMm;
+        double clearance = 0;
         foreach (PlacedPart part in placements.OrderBy(part => part.OffsetMm))
         {
             double occupiedEnd = part.OffsetMm + (part.LengthMm + settings.KerfMm);
@@ -41,11 +42,12 @@ public static class BarPlacementEditor
                 part.OffsetMm < settings.StartTrimMm || occupiedEnd > usableEnd + AxialToleranceMm)
                 return Result<BarAssignment>.Failure("nesting.placement-outside-usable-stock",
                     $"Für Bauteil „{part.PartId}“ liegt kein gültiger Abschnitt einschließlich Schnittspalt im nutzbaren Stangenbereich.");
-            if (part.OffsetMm < tailStart - AxialToleranceMm)
+            if (part.OffsetMm < tailStart + clearance - AxialToleranceMm)
                 return Result<BarAssignment>.Failure("nesting.placement-conflict",
                     $"Bauteil „{part.PartId}“ überschneidet ein anderes Bauteil oder dessen Schnittspalt.");
 
             tailStart = Math.Max(tailStart, occupiedEnd);
+            clearance = settings.InterPartClearanceMm;
         }
 
         return Result<BarAssignment>.Success(assignment with

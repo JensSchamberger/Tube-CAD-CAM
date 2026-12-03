@@ -28,6 +28,144 @@ public sealed class SectionSurface
     public double Perimeter => _cum[^1];
     public int SegmentCount => _v.Count;
 
+    public (double Left, double Right)? TopFlangeBounds()
+    {
+        double top = _v.Max(point => point.Y);
+        var points = Enumerable.Range(0, _v.Count)
+            .Where(i => Math.Abs(_v[i].Y - top) < Tolerance.Weld &&
+                Math.Abs(_v[(i + 1) % _v.Count].Y - top) < Tolerance.Weld)
+            .SelectMany(i => new[] { _v[i].X, _v[(i + 1) % _v.Count].X }).ToArray();
+        return points.Length == 0 ? null : (points.Min(), points.Max());
+    }
+
+    public ProfileFacePlacement? TopFlangeAt(double offset)
+    {
+        if (TopFlangeBounds() is not { } flange || !double.IsFinite(offset) ||
+            offset <= 0 || offset >= flange.Right - flange.Left)
+            return null;
+        double x = flange.Left + offset;
+        double top = _v.Max(point => point.Y);
+        for (int i = 0; i < _v.Count; i++)
+        {
+            Vector2 a = _v[i], b = _v[(i + 1) % _v.Count];
+            if (Math.Abs(a.Y - top) >= Tolerance.Weld || Math.Abs(b.Y - top) >= Tolerance.Weld || a.X == b.X)
+                continue;
+            double fraction = (x - a.X) / (b.X - a.X);
+            if (fraction is >= 0 and <= 1)
+                return new(i, fraction);
+        }
+        return null;
+    }
+
+    public double? MaterialDepth(SurfacePoint entry)
+    {
+        Vector2 direction = entry.Normal * -1;
+        double nearest = double.PositiveInfinity;
+        for (int i = 0; i < _v.Count; i++)
+        {
+            Vector2 edge = Edge(i);
+            double cross = direction.Cross(edge);
+            if (Math.Abs(cross) < Tolerance.Linear)
+                continue;
+            Vector2 offset = _v[i] - entry.Position;
+            double depth = offset.Cross(edge) / cross;
+            double fraction = offset.Cross(direction) / cross;
+            if (depth > Tolerance.Weld && fraction >= -Tolerance.Linear && fraction <= 1 + Tolerance.Linear)
+                nearest = Math.Min(nearest, depth);
+        }
+        return double.IsFinite(nearest) ? nearest : null;
+    }
+
+    public SurfacePoint? Locate(double angleDeg, ProfileFacePlacement? placement) =>
+        placement is null ? Locate(angleDeg) : LocateFace(placement);
+
+    public SurfacePoint? LocateFace(ProfileFacePlacement placement)
+    {
+        int i = placement.SegmentIndex;
+        if (i < 0 || i >= _v.Count || !double.IsFinite(placement.Fraction) || placement.Fraction is < 0 or > 1)
+            return null;
+        Vector2 edge = Edge(i);
+        Vector2 tangent = edge.Normalized();
+        return new(_v[i] + edge * placement.Fraction, new(tangent.Y, -tangent.X), tangent,
+            _cum[i] + placement.Fraction * edge.Length, i);
+    }
+
+    public ProfileFacePlacement? PickFace(Vector2 position, double tolerance)
+    {
+        ProfileFacePlacement? best = null;
+        double closest = tolerance;
+        for (int i = 0; i < _v.Count; i++)
+        {
+            Vector2 edge = Edge(i);
+            double fraction = (position - _v[i]).Dot(edge) / edge.Dot(edge);
+            if (fraction <= 0 || fraction >= 1)
+                continue;
+            double distance = position.DistanceTo(_v[i] + edge * fraction);
+            if (distance < closest)
+            {
+                closest = distance;
+                best = new(i, fraction);
+            }
+        }
+        return best;
+    }
+
+    public ProfileFacePlacement? DefaultFace(double minOffset, double maxOffset)
+    {
+        ProfileFacePlacement? best = null;
+        double clearance = 0;
+        double visibility = double.NegativeInfinity;
+        for (int i = 0; i < _v.Count; i++)
+        {
+            Vector2 edge = Edge(i);
+            Vector2 tangent = edge.Normalized();
+            double origin = _v[i].Dot(tangent);
+            double[] breaks = _v.Select(vertex => vertex.Dot(tangent) - origin)
+                .Where(offset => offset > Tolerance.Linear && offset < edge.Length - Tolerance.Linear)
+                .Append(0).Append(edge.Length).Distinct().Order().ToArray();
+            for (int j = 1; j < breaks.Length; j++)
+            {
+                double free = (breaks[j] - breaks[j - 1]) - (maxOffset - minOffset);
+                double facing = tangent.Y * -0.75 - tangent.X * 0.45;
+                if (free <= Tolerance.Weld || free < clearance - Tolerance.Weld ||
+                    (Math.Abs(free - clearance) <= Tolerance.Weld && facing <= visibility))
+                    continue;
+                clearance = free;
+                visibility = facing;
+                double offset = (breaks[j - 1] + breaks[j] - minOffset - maxOffset) / 2;
+                if (offset > 0 && offset < edge.Length)
+                    best = new(i, offset / edge.Length);
+            }
+        }
+        return best;
+    }
+
+    /// <summary>Finds the narrow cardinal direction through the centered web of a symmetric open section.</summary>
+    public double? CenteredWebAngle()
+    {
+        int recesses = Enumerable.Range(0, _v.Count).Count(i =>
+            Edge(i).Normalized().Cross(Edge((i + 1) % _v.Count).Normalized()) < -Tolerance.Weld);
+        if (recesses < 4)
+            return null;
+
+        double? y = HalfSpan(0, 180);
+        double? z = HalfSpan(90, 270);
+        if (y is not { } horizontal || z is not { } vertical)
+            return null;
+        if (horizontal < vertical / 3)
+            return 180;
+        return vertical < horizontal / 3 ? 90 : null;
+
+        double? HalfSpan(double first, double opposite)
+        {
+            double? a = Locate(first)?.Position.Length;
+            double? b = Locate(opposite)?.Position.Length;
+            return a is { } positive && b is { } negative && Math.Abs(positive - negative) < Math.Max(positive, negative) * 0.1
+                ? (positive + negative) / 2
+                : null;
+        }
+    }
+
     /// <summary>
     /// Casts a ray from the section origin in direction <paramref name="angleDeg"/> and returns the farthest outline hit
     /// (the outer surface), or null if the ray misses the outline (e.g. towards the opening of a U profile).

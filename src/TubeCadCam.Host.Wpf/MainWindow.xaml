@@ -3,12 +3,51 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:TubeCadCam.Host.Wpf"
         xmlns:pres="clr-namespace:TubeCadCam.Presentation;assembly=TubeCadCam.Presentation"
-        Title="{Binding Title}" Height="820" Width="1280" MinHeight="600" MinWidth="900">
+        Title="{Binding Title}" Height="820" Width="1280" MinHeight="600" MinWidth="900"
+        FontFamily="Segoe UI" FontSize="13" Background="{DynamicResource MesPage}" Foreground="{DynamicResource MesText}">
     <Window.Resources>
+        <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary Source="MesTheme.xaml" />
+        </ResourceDictionary.MergedDictionaries>
         <BooleanToVisibilityConverter x:Key="B2V" />
         <local:LoopsToGeometryConverter x:Key="LoopsToGeometry" />
         <local:FeatureKindLabelConverter x:Key="FeatureKindLabel" />
         <local:ProfileKindLabelConverter x:Key="ProfileKindLabel" />
+        <Geometry x:Key="IconIso">M 2,5 L 8,2 14,5 14,11 8,14 2,11 Z M 2,5 L 8,8 14,5 M 8,8 L 8,14</Geometry>
+        <Geometry x:Key="IconSection">M 8,2 A 6,6 0 1 1 7.99,2 Z M 8,5 A 3,3 0 1 1 7.99,5 Z</Geometry>
+        <Geometry x:Key="IconNesting">M 1,5 L 15,5 15,11 1,11 Z M 5,5 L 5,11 M 9,5 L 9,11 M 12,5 L 12,11</Geometry>
+        <Geometry x:Key="IconStep">M 3,1 L 10,1 14,5 14,15 3,15 Z M 10,1 L 10,5 14,5 M 5,9 L 8,12 11,9 M 8,7 L 8,12</Geometry>
+        <Geometry x:Key="IconCutOrder">M 2,3 L 13,3 13,8 3,8 3,13 13,13 M 10,10 L 13,13 10,16</Geometry>
+        <Geometry x:Key="IconNc">M 2,3 L 14,3 14,12 2,12 Z M 5,6 L 7,8 5,10 M 9,10 L 12,10 M 5,15 L 11,15</Geometry>
+        <Geometry x:Key="IconPool">M 2,5 L 14,5 14,14 2,14 Z M 5,5 L 5,2 11,2 11,5 M 2,8 L 14,8 M 7,8 L 7,10 9,10 9,8</Geometry>
+        <Geometry x:Key="IconFit">M 2,6 L 2,2 6,2 M 10,2 L 14,2 14,6 M 14,10 L 14,14 10,14 M 6,14 L 2,14 2,10 M 5,8 L 11,8</Geometry>
+        <Geometry x:Key="IconSide">M 2,5 L 14,5 14,11 2,11 Z M 2,8 L 14,8</Geometry>
+        <Geometry x:Key="IconTop">M 3,3 L 13,3 13,13 3,13 Z M 5,8 L 11,8 M 8,5 L 8,11</Geometry>
+        <Geometry x:Key="IconEnd">M 3,3 L 13,3 13,13 3,13 Z M 6,6 L 10,6 10,10 6,10 Z</Geometry>
+        <Geometry x:Key="IconDraw">M 2,14 L 3,10 11,2 14,5 6,13 Z M 9,4 L 12,7</Geometry>
+        <Geometry x:Key="IconLead">M 2,13 L 8,7 14,7 M 5,7 L 8,7 8,10 M 10,3 L 14,3 14,12</Geometry>
+        <Geometry x:Key="IconBridge">M 1,8 L 5,8 M 5,8 L 5,4 11,4 11,8 M 11,8 L 15,8</Geometry>
+        <Geometry x:Key="IconBevel">M 2,14 L 2,3 10,3 14,7 14,14 Z M 10,3 L 10,7 14,7</Geometry>
+        <Style x:Key="ToolbarIconButton" TargetType="Button" BasedOn="{StaticResource MesButton}">
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Padding" Value="9,4" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Margin" Value="0,0,0,3" />
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Width="14" Height="14" Margin="0,0,5,0" Stretch="Uniform"
+                                  Data="{Binding Tag, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  Stroke="{StaticResource MesAccent}"
+                                  StrokeThickness="1.2" StrokeLineJoin="Round" />
+                            <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="HideWhenNull" TargetType="FrameworkElement">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding}" Value="{x:Null}">
@@ -26,6 +65,7 @@
                 <TextBox Grid.Column="1" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
             </Grid>
         </DataTemplate>
+        </ResourceDictionary>
     </Window.Resources>
     <Window.InputBindings>
         <KeyBinding Key="N" Modifiers="Ctrl" Command="{Binding NewCommand}" />
@@ -34,33 +74,89 @@
         <KeyBinding Key="Delete" Command="{Binding RemoveFeatureCommand}" />
     </Window.InputBindings>
     <DockPanel>
-        <Menu DockPanel.Dock="Top">
+        <StatusBar DockPanel.Dock="Bottom">
+            <StatusBarItem><TextBlock Text="{Binding Status}" /></StatusBarItem>
+        </StatusBar>
+        <Menu DockPanel.Dock="Top" Foreground="{StaticResource MesText}" Margin="12,3,12,0">
             <MenuItem Header="_Datei">
                 <MenuItem Header="_Neu" InputGestureText="Strg+N" Command="{Binding NewCommand}" />
                 <MenuItem Header="_Öffnen…" InputGestureText="Strg+O" Command="{Binding OpenCommand}" />
                 <MenuItem Header="_Speichern" InputGestureText="Strg+S" Command="{Binding SaveCommand}" />
                 <MenuItem Header="Speichern _unter…" Command="{Binding SaveAsCommand}" />
             </MenuItem>
+            <MenuItem Header="_Fertigung">
+                <MenuItem x:Name="OpenNestingMenu" Header="_Rohstangen-Nesting…" IsEnabled="{Binding CanOpenNesting}"
+                          Click="OnOpenNesting" />
+            </MenuItem>
             <MenuItem Header="_Ansicht">
                 <MenuItem Header="2D-Querschnitt / 3D-Modell umschalten" Command="{Binding ToggleViewModeCommand}" />
                 <MenuItem Header="Einpassen" Command="{Binding FitViewCommand}" />
             </MenuItem>
         </Menu>
-        <StatusBar DockPanel.Dock="Bottom">
-            <StatusBarItem><TextBlock Text="{Binding Status}" /></StatusBarItem>
-            <StatusBarItem HorizontalAlignment="Right">
-                <TextBlock Text="NC-Ausgabe gesperrt – keine validierte Schneidtechnologie" Foreground="Firebrick" />
-            </StatusBarItem>
-        </StatusBar>
-        <Grid>
+        <Border DockPanel.Dock="Top" Style="{StaticResource MesCardBorder}" Margin="12,6,12,0" Padding="6,4">
+        <WrapPanel x:Name="TopTools">
+            <Button Content="STEP Import" Style="{StaticResource ToolbarIconButton}" Tag="{StaticResource IconStep}"
+                    Click="OnStepImport" />
+            <Button x:Name="ProfileDetailsButton" Content="Bauteil und Profil" Style="{StaticResource ToolbarIconButton}" Tag="{StaticResource IconSection}"
+                    Click="OnOpenProfileDetails" />
+            <Button Content="Zeichnen" Style="{StaticResource ToolbarIconButton}" Tag="{StaticResource IconDraw}"
+                    Command="{Binding StageFeatureCommand}" CommandParameter="{x:Static pres:FeatureKind.Hole}"
+                    Click="OnOpenFeatureDetails" ToolTip="Bohrung am aktuellen Bauteil hinzufügen" />
+            <Button Content="Bearbeitungen" Style="{StaticResource ToolbarIconButton}" Tag="{StaticResource IconDraw}"
+                    Click="OnOpenFeatureDetails" />
+            <Button x:Name="InlineLeadTool" Content="Anschnitt" Style="{StaticResource ToolbarIconButton}" Tag="{StaticResource IconLead}"
+                    IsEnabled="{Binding CanOpenNesting}" Click="OnPrepareLead" />
+            <Button x:Name="InlineBridgeTool" Content="Steg" Style="{StaticResource ToolbarIconButton}" Tag="{StaticResource IconBridge}"
+                    IsEnabled="{Binding CanOpenNesting}" Click="OnPrepareBridge" />
+            <Button x:Name="InlineBevelTool" Content="Fase" Style="{StaticResource ToolbarIconButton}" Tag="{StaticResource IconBevel}"
+                    IsEnabled="{Binding CanOpenNesting}" Click="OnPrepareBevel" />
+            <Border Width="8" />
+            <Button x:Name="CutOrderToolbarButton" Content="Schneidreihenfolge" Style="{StaticResource ToolbarIconButton}"
+                    Tag="{StaticResource IconCutOrder}" IsEnabled="{Binding CanOpenNesting}" Click="OnOpenCutOrder" />
+            <Button x:Name="OpenNestingButton" Content="Nesting" Style="{StaticResource ToolbarIconButton}"
+                    Tag="{StaticResource IconNesting}" Click="OnOpenNesting" IsEnabled="{Binding CanOpenNesting}" />
+            <Button x:Name="NcOutputButton" Content="NC-Ausgabe" Style="{StaticResource ToolbarIconButton}"
+                    Tag="{StaticResource IconNc}" IsEnabled="False" />
+            <Border Width="8" />
+            <Button Content="Auftragspool" Style="{StaticResource ToolbarIconButton}" Tag="{StaticResource IconPool}"
+                    Click="OnOpenOrderPool" />
+        </WrapPanel>
+        </Border>
+        <WrapPanel DockPanel.Dock="Top" Margin="12,5,12,0">
+                <Button Content="3D · Isometrie" Style="{StaticResource ToolbarIconButton}" Tag="{StaticResource IconIso}" Command="{Binding SetViewCommand}" CommandParameter="{x:Static pres:ViewPreset.Isometric}" />
+                <Button Content="2D · Querschnitt" Style="{StaticResource ToolbarIconButton}" Tag="{StaticResource IconSection}" Command="{Binding ShowSectionCommand}" />
+                <Button Content="Einpassen" Style="{StaticResource ToolbarIconButton}" Tag="{StaticResource IconFit}" Command="{Binding FitViewCommand}" />
+                <Button Content="Seite" Style="{StaticResource ToolbarIconButton}" Tag="{StaticResource IconSide}" Command="{Binding SetViewCommand}" CommandParameter="{x:Static pres:ViewPreset.Side}" />
+                <Button Content="Oben" Style="{StaticResource ToolbarIconButton}" Tag="{StaticResource IconTop}" Command="{Binding SetViewCommand}" CommandParameter="{x:Static pres:ViewPreset.Top}" />
+                <Button Content="Stirn" Style="{StaticResource ToolbarIconButton}" Tag="{StaticResource IconEnd}" Command="{Binding SetViewCommand}" CommandParameter="{x:Static pres:ViewPreset.End}" />
+                <CheckBox Content="Feature-Vorschau" IsChecked="{Binding ShowFeaturePreview}" Margin="8,0,0,3" VerticalAlignment="Center" />
+        </WrapPanel>
+
+        <Grid Margin="12,10,12,10">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="380" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
+            <DockPanel x:Name="DetailPanel" Grid.Column="0" Width="370" Margin="0,0,10,0" Visibility="Collapsed">
+                <Button x:Name="CloseDetailsButton" DockPanel.Dock="Top" Content="Details schließen" Click="OnCloseDetails" Margin="0,0,0,6" />
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <GroupBox x:Name="LibraryDetails" Header="Datenbank">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Library.Status}" TextWrapping="Wrap" Foreground="{StaticResource MesMuted}" Margin="0,0,0,4" />
+                            <ListBox ItemsSource="{Binding Library.Entries}" SelectedItem="{Binding Library.Selected}"
+                                     DisplayMemberPath="Display" MaxHeight="120" />
+                            <Button Content="Profil übernehmen" Command="{Binding ApplyLibraryEntryCommand}" Margin="0,4,0,8" />
+                            <TextBlock Text="Aktuelles Profil als eigenes Profil speichern:" />
+                            <Grid Margin="0,2,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <TextBox Text="{Binding LibraryDesignation, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Grid.Column="1" Content="Speichern" Command="{Binding SaveToLibraryCommand}" Margin="4,0,0,0" Padding="8,0" />
+                            </Grid>
+                        </StackPanel>
+                    </GroupBox>
 
-            <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
-                <StackPanel Margin="8">
-                    <GroupBox Header="Bauteil" Padding="6">
+                    <GroupBox x:Name="PartDetails" Header="Bauteil">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition /><RowDefinition /><RowDefinition />
@@ -73,11 +169,12 @@
                             <TextBlock Grid.Row="1" Text="Material" VerticalAlignment="Center" Margin="0,0,0,4" />
                             <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding MaterialId, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,4" />
                             <TextBlock Grid.Row="2" Text="Länge [mm]" VerticalAlignment="Center" />
-                            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding LengthMm, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Grid.Row="2" Grid.Column="1" IsEnabled="{Binding CanEditProfile}" Text="{Binding LengthMm, UpdateSourceTrigger=PropertyChanged}" />
                         </Grid>
                     </GroupBox>
 
-                    <GroupBox Header="Profil" Padding="6" DataContext="{Binding ProfileEditor}">
+                    <GroupBox x:Name="ProfileDetails" Header="Profil" DataContext="{Binding ProfileEditor}"
+                              IsEnabled="{Binding DataContext.CanEditProfile, RelativeSource={RelativeSource AncestorType=Window}}">
                         <StackPanel>
                             <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" Margin="0,0,0,8">
                                 <ComboBox.ItemTemplate>
@@ -102,100 +199,161 @@
                         </StackPanel>
                     </GroupBox>
 
-                    <GroupBox Header="Profilbibliothek" Padding="6">
-                        <StackPanel>
-                            <TextBlock Text="{Binding Library.Status}" TextWrapping="Wrap" Foreground="DimGray" Margin="0,0,0,4" />
-                            <ListBox ItemsSource="{Binding Library.Entries}" SelectedItem="{Binding Library.Selected}"
-                                     DisplayMemberPath="Display" MaxHeight="120" />
-                            <Button Content="Profil übernehmen" Command="{Binding ApplyLibraryEntryCommand}" Margin="0,4,0,8" />
-                            <TextBlock Text="Aktuelles Profil als eigenes Profil speichern:" />
-                            <Grid Margin="0,2,0,0">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                <TextBox Text="{Binding LibraryDesignation, UpdateSourceTrigger=PropertyChanged}" />
-                                <Button Grid.Column="1" Content="Speichern" Command="{Binding SaveToLibraryCommand}" Margin="4,0,0,0" Padding="8,0" />
-                            </Grid>
-                        </StackPanel>
-                    </GroupBox>
-
-                    <GroupBox Header="Bearbeitungen (Features)" Padding="6">
+                    <GroupBox x:Name="FeatureDetails" Header="Bearbeitungen">
                         <StackPanel>
                             <Grid Margin="0,0,0,6">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                <ComboBox ItemsSource="{Binding FeatureKinds}" SelectedItem="{Binding NewFeatureKind}">
+                                <ComboBox x:Name="FeatureKindPicker" ItemsSource="{Binding FeatureKinds}" SelectedItem="{Binding NewFeatureKind}">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding Converter={StaticResource FeatureKindLabel}}" />
                                         </DataTemplate>
                                     </ComboBox.ItemTemplate>
                                 </ComboBox>
-                                <Button Grid.Column="1" Content="Hinzufügen" Padding="8,0" Margin="4,0,0,0"
-                                        Command="{Binding AddFeatureCommand}" CommandParameter="{Binding NewFeatureKind}" />
+                                <Button x:Name="StageFeatureButton" Grid.Column="1" Content="Hinzufügen" Padding="8,0" Margin="4,0,0,0"
+                                        Command="{Binding StageFeatureCommand}" CommandParameter="{Binding NewFeatureKind}" />
                             </Grid>
                             <ListBox ItemsSource="{Binding Features}" SelectedItem="{Binding SelectedFeature}"
                                      DisplayMemberPath="ListLabel" MinHeight="70" MaxHeight="150" />
                             <StackPanel Orientation="Horizontal" Margin="0,4,0,6">
-                                <Button Content="Duplizieren" Command="{Binding DuplicateFeatureCommand}" Padding="8,0" />
-                                <Button Content="Löschen (Entf)" Command="{Binding RemoveFeatureCommand}" Padding="8,0" Margin="4,0,0,0" />
+                                <Button Content="Löschen (Entf)" Command="{Binding RemoveFeatureCommand}" Padding="8,0" />
                             </StackPanel>
-                            <StackPanel DataContext="{Binding SelectedFeature}" Style="{StaticResource HideWhenNull}">
+                            <Expander Header="Kopieren" Margin="0,0,0,6"
+                                      Visibility="{Binding SelectedFeature.CanCopyPattern, Converter={StaticResource B2V}, FallbackValue=Collapsed}">
+                                <StackPanel Margin="0,5,0,0">
+                                    <ComboBox ItemsSource="{Binding CopyDirections}" SelectedIndex="{Binding CopyDirectionIndex, Mode=TwoWay}" />
+                                    <Grid Margin="0,4,0,0">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="85" /></Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                        <TextBlock Text="Zusätzliche Kopien" VerticalAlignment="Center" />
+                                        <TextBox Grid.Column="1" Text="{Binding CopyCount, UpdateSourceTrigger=PropertyChanged}" />
+                                        <TextBlock Grid.Row="1" Text="Abstand [mm]" VerticalAlignment="Center">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding CopyAround}" Value="True">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding CopySpacing, UpdateSourceTrigger=PropertyChanged}">
+                                            <TextBox.Style>
+                                                <Style TargetType="TextBox">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding CopyAround}" Value="True">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBox.Style>
+                                        </TextBox>
+                                        <TextBlock Grid.Row="1" Text="Winkelabstand [°]" VerticalAlignment="Center"
+                                                   Visibility="{Binding CopyAround, Converter={StaticResource B2V}}" />
+                                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding CopyAngleSpacing, UpdateSourceTrigger=PropertyChanged}"
+                                                 Visibility="{Binding CopyAround, Converter={StaticResource B2V}}" />
+                                    </Grid>
+                                    <Button Content="Kopieren" Command="{Binding CopyPatternCommand}" HorizontalAlignment="Right"
+                                            Margin="0,4,0,0" Padding="12,3" />
+                                </StackPanel>
+                            </Expander>
+                            <StackPanel x:Name="FeatureEditor" DataContext="{Binding SelectedFeature}" Style="{StaticResource HideWhenNull}">
                                 <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" Margin="0,0,0,4" />
-                                <TextBlock Text="{Binding FailureText}" Foreground="Firebrick" TextWrapping="Wrap" Margin="0,0,0,4"
+                                <TextBlock Text="{Binding FailureText}" Foreground="{StaticResource MesError}" TextWrapping="Wrap" Margin="0,0,0,4"
                                            Visibility="{Binding HasFailed, Converter={StaticResource B2V}}" />
                                 <StackPanel Visibility="{Binding HasEnd, Converter={StaticResource B2V}}" Margin="0,0,0,4">
                                     <TextBlock Text="Rohrende (Start = x 0, Ende = x Länge)" />
                                     <ComboBox ItemsSource="{Binding Ends}" SelectedItem="{Binding End}" />
                                 </StackPanel>
-                                <ItemsControl ItemsSource="{Binding Parameters}" ItemTemplate="{StaticResource ParameterRow}" />
+                                <ItemsControl ItemsSource="{Binding Parameters}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel>
+                                                <StackPanel Margin="0,2,0,3">
+                                                    <StackPanel.Style>
+                                                        <Style TargetType="StackPanel">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <MultiDataTrigger>
+                                                                    <MultiDataTrigger.Conditions>
+                                                                        <Condition Binding="{Binding Name}" Value="Diameter" />
+                                                                        <Condition Binding="{Binding DataContext.CanSetTopFlangeOffset, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
+                                                                    </MultiDataTrigger.Conditions>
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </MultiDataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </StackPanel.Style>
+                                                    <TextBlock Text="Oberer Flansch · Abstand ab linker Kante [mm]" TextWrapping="Wrap" />
+                                                    <TextBox Text="{Binding DataContext.TopFlangeOffsetText, RelativeSource={RelativeSource AncestorType=Window}, UpdateSourceTrigger=PropertyChanged}" />
+                                                </StackPanel>
+                                                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource ParameterRow}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button Content="Position auf 3D-Fläche wählen" Click="OnPlaceCut"
+                                        Visibility="{Binding DataContext.CanPlaceCut, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource B2V}}"
+                                        HorizontalAlignment="Left" Margin="0,4,0,0" Padding="8,3" />
+                                <StackPanel Visibility="{Binding HasInsertionDepth, Converter={StaticResource B2V}}" Margin="0,4,0,0">
+                                    <TextBlock Text="Schnitttiefe" />
+                                    <ComboBox x:Name="InsertionDepthPicker" ItemsSource="{Binding InsertionDepthOptions}"
+                                              SelectedIndex="{Binding InsertionDepthIndex, Mode=TwoWay}" Margin="0,3,0,0" />
+                                </StackPanel>
                                 <StackPanel Visibility="{Binding HasContourText, Converter={StaticResource B2V}}">
                                     <TextBlock Text="Kontur (x;y je Zeile, lokales Feature-System in mm)" />
                                     <TextBox Text="{Binding ContourText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" Height="100"
                                              VerticalScrollBarVisibility="Auto" FontFamily="Consolas" />
                                 </StackPanel>
+                                <Button x:Name="ExecuteFeatureButton" Content="Ausführen" Click="OnExecuteFeature" Style="{StaticResource MesPrimary}"
+                                        HorizontalAlignment="Right" Margin="0,8,0,0" Padding="12,4" />
                             </StackPanel>
                         </StackPanel>
                     </GroupBox>
                 </StackPanel>
             </ScrollViewer>
+            </DockPanel>
 
-            <Grid Grid.Column="1">
+            <Grid x:Name="ModelWorkspace" Grid.Column="1">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
-                    <RowDefinition Height="150" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <ToolBar Grid.Row="0">
-                    <Button Content="2D / 3D" Command="{Binding ToggleViewModeCommand}" />
-                    <Separator />
-                    <Button Content="Einpassen" Command="{Binding FitViewCommand}" />
-                    <Button Content="Isometrie" Command="{Binding SetViewCommand}" CommandParameter="{x:Static pres:ViewPreset.Isometric}" />
-                    <Button Content="Seite" Command="{Binding SetViewCommand}" CommandParameter="{x:Static pres:ViewPreset.Side}" />
-                    <Button Content="Oben" Command="{Binding SetViewCommand}" CommandParameter="{x:Static pres:ViewPreset.Top}" />
-                    <Button Content="Stirn" Command="{Binding SetViewCommand}" CommandParameter="{x:Static pres:ViewPreset.End}" />
-                    <Separator />
-                    <CheckBox Content="Feature-Vorschau (transparent)" IsChecked="{Binding ShowFeaturePreview}" VerticalAlignment="Center" />
-                </ToolBar>
-                <Grid Grid.Row="1">
+                <Grid Grid.Row="0">
                     <local:SceneView x:Name="Scene3D" Visibility="{Binding Is3D, Converter={StaticResource B2V}}" />
-                    <Border Background="#FFF4F5F7" Visibility="{Binding Is2D, Converter={StaticResource B2V}}" DataContext="{Binding ProfileEditor}">
+                    <Border Background="{StaticResource MesCard}" DataContext="{Binding ProfileEditor}"
+                            Visibility="{Binding DataContext.Is2D, RelativeSource={RelativeSource AncestorType=Window},
+                                                 Converter={StaticResource B2V}, FallbackValue=Collapsed}">
                         <Viewbox Margin="24">
                             <Path Data="{Binding PreviewLoops, Converter={StaticResource LoopsToGeometry}}"
-                                  Fill="#FFB4BCC6" Stroke="#FF2B2F36" StrokeThickness="1.2" Width="200" Height="200" Stretch="None" />
+                                  Fill="#573720" Stroke="{StaticResource MesAccent}" StrokeThickness="1.2" Width="200" Height="200" Stretch="None" />
                         </Viewbox>
                     </Border>
                 </Grid>
-                <Grid Grid.Row="2" Margin="0,4,0,0">
+                <Border Grid.Row="1" Margin="0,8,0,0" MaxHeight="150">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource MesCardBorder}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Issues.Count}" Value="0">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-                    <TextBlock Text="Validierung" FontWeight="SemiBold" Margin="4,0" />
+                    <TextBlock Text="Validierung" Style="{StaticResource MesHeading}" Margin="0,0,0,6" />
                     <ListBox Grid.Row="1" ItemsSource="{Binding Issues}">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <TextBlock Text="{Binding Message}" TextWrapping="Wrap">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
-                                            <Setter Property="Foreground" Value="Firebrick" />
+                                            <Setter Property="Foreground" Value="{StaticResource MesError}" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding Severity}" Value="Warning">
-                                                    <Setter Property="Foreground" Value="DarkGoldenrod" />
+                                                    <Setter Property="Foreground" Value="{StaticResource MesWarning}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -205,7 +363,9 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
                 </Grid>
+                </Border>
             </Grid>
+            <ContentControl x:Name="InlinePreparationHost" Grid.ColumnSpan="2" Visibility="Collapsed" />
         </Grid>
     </DockPanel>
 </Window>

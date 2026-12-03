@@ -29,6 +29,7 @@ public class ProfileEditorTests
     [InlineData(ProfileKind.U, typeof(UProfile))]
     [InlineData(ProfileKind.L, typeof(LProfile))]
     [InlineData(ProfileKind.I, typeof(IProfile))]
+    [InlineData(ProfileKind.H, typeof(HProfile))]
     [InlineData(ProfileKind.Custom, typeof(CustomProfile))]
     public void Every_kind_yields_valid_definition_and_preview_inside_box(ProfileKind kind, Type expected)
     {
@@ -413,7 +414,7 @@ public sealed class EditorViewModelTests : IDisposable
         vm.ProfileEditor.Kind = ProfileKind.Rectangular;
         vm.ProfileEditor.Parameters.First(p => p.Name == "Width").Value = 100;
         double[] axial = [200, 400, 600, 800];
-        foreach (FeatureKind k in Enum.GetValues<FeatureKind>())
+        foreach (FeatureKind k in vm.FeatureKinds)
         {
             var f = vm.AddFeature(k);
             if (f.Parameters.FirstOrDefault(p => p.Name == "AxialPosition") is { } ap) { ap.Value = axial[(int)k % 4] + ((int)k / 4 * 0); }
@@ -442,8 +443,11 @@ public sealed class EditorViewModelTests : IDisposable
         Assert.Equal(vm.Scene!.Body.Positions, other.Scene!.Body.Positions);
         Assert.Equal(vm.Scene.PreviewShapes.Count, other.Scene.PreviewShapes.Count);
 
-        // editing after load still works
+        other.SelectedFeature = other.Features[0];
         other.Features[0].Parameters.First(p => p.Name == "Diameter").Value = 12;
+        Assert.False(other.IsDirty);
+        Assert.Equal(((HoleFeature)expected.Features[0]).DiameterMm, ((HoleFeature)other.Model!.Features[0]).DiameterMm);
+        other.ExecuteSelectedFeature(true);
         Assert.True(other.IsDirty);
         Assert.Equal(12, ((HoleFeature)other.Model!.Features[0]).DiameterMm);
     }

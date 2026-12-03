@@ -1,0 +1,230 @@
+<Window x:Class="TubeCadCam.Host.Wpf.NestedBarWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Rohstangen-Nesting" Width="1090" Height="710"
+        MinWidth="800" MinHeight="520" WindowStartupLocation="CenterOwner"
+        FontFamily="Segoe UI" FontSize="13" Background="{DynamicResource MesPage}" Foreground="{DynamicResource MesText}">
+    <Window.Resources>
+        <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary Source="MesTheme.xaml" />
+        </ResourceDictionary.MergedDictionaries>
+        <BooleanToVisibilityConverter x:Key="EditableStockVisibility" />
+        <Style TargetType="TextBox" BasedOn="{StaticResource MesInput}">
+            <Setter Property="Margin" Value="8,2,0,2" />
+            <Setter Property="Padding" Value="3" />
+        </Style>
+        <Style TargetType="Label">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Foreground" Value="{StaticResource MesMuted}" />
+        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource MesButton}">
+            <Setter Property="Padding" Value="9,4" />
+        </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+    <DockPanel x:Name="PreviewContent" Margin="12">
+        <Border x:Name="DialogFooter" DockPanel.Dock="Bottom" Padding="0,8,0,0">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Schließen" IsCancel="True" Margin="12,0,0,0" />
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="300" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <GroupBox x:Name="StockInputs" Header="Rohstange und Zuschnitt" Padding="8"
+                              Visibility="{Binding CanEditPlacement, Converter={StaticResource EditableStockVisibility}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="100" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Label Content="Stangenlänge (mm)" Target="{Binding ElementName=StockLengthInput}" />
+                            <TextBox x:Name="StockLengthInput" Grid.Column="1" Text="{Binding StockLengthMm, UpdateSourceTrigger=PropertyChanged}" />
+                            <Label Grid.Row="1" Content="Anzahl des aktuellen Teils" Target="{Binding ElementName=QuantityInput}" />
+                            <TextBox x:Name="QuantityInput" Grid.Row="1" Grid.Column="1" Text="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}" />
+                            <Label Grid.Row="2" Content="Schnittspalt (mm)" Target="{Binding ElementName=KerfInput}" />
+                            <TextBox x:Name="KerfInput" Grid.Row="2" Grid.Column="1" Text="{Binding KerfMm, UpdateSourceTrigger=PropertyChanged}" />
+                            <Label Grid.Row="3" Content="Startbeschnitt (mm)" Target="{Binding ElementName=StartTrimInput}" />
+                            <TextBox x:Name="StartTrimInput" Grid.Row="3" Grid.Column="1" Text="{Binding StartTrimMm, UpdateSourceTrigger=PropertyChanged}" />
+                            <Label Grid.Row="4" Content="Endbeschnitt (mm)" Target="{Binding ElementName=EndTrimInput}" />
+                            <TextBox x:Name="EndTrimInput" Grid.Row="4" Grid.Column="1" Text="{Binding EndTrimMm, UpdateSourceTrigger=PropertyChanged}" />
+                            <Label Grid.Row="5" Content="Plasma-Anschnitt (mm)" Target="{Binding ElementName=SeparationLeadInput}" />
+                            <TextBox x:Name="SeparationLeadInput" Grid.Row="5" Grid.Column="1"
+                                     ToolTip="Anschnittlänge pro geradem Rohrende. 0 mm erlaubt den Sparschnitt."
+                                     Text="{Binding SeparationLeadInMm, UpdateSourceTrigger=PropertyChanged}" />
+                            <Button x:Name="GenerateButton" Grid.Row="6" Grid.ColumnSpan="2" Margin="0,8,0,0"
+                                    Content="Belegung berechnen" Style="{StaticResource MesPrimary}" Command="{Binding GenerateCommand}" />
+                        </Grid>
+                    </GroupBox>
+                    <GroupBox x:Name="PlacementPanel" Header="Teile auf der Stange" Padding="8" Margin="0,10,0,0">
+                        <StackPanel>
+                            <ComboBox x:Name="StockBarPicker" ItemsSource="{Binding BarChoices}" SelectedIndex="{Binding SelectedBarIndex, Mode=TwoWay}"
+                                      Visibility="{Binding HasMultipleBars, Converter={StaticResource EditableStockVisibility}}"
+                                      AutomationProperties.Name="Rohstange wählen" Margin="0,0,0,6" />
+                            <ListView x:Name="PlacementList" ItemsSource="{Binding Placements}"
+                                      SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}" Height="176">
+                                <ListView.View>
+                                    <GridView>
+                                        <GridViewColumn Header="Teil" Width="92" DisplayMemberBinding="{Binding PartId}" />
+                                        <GridViewColumn Header="Start X (mm)" Width="89" DisplayMemberBinding="{Binding OffsetMm, StringFormat=0.###}" />
+                                        <GridViewColumn Header="Länge (mm)" Width="87" DisplayMemberBinding="{Binding LengthMm, StringFormat=0.###}" />
+                                    </GridView>
+                                </ListView.View>
+                            </ListView>
+                            <Grid Margin="0,8,0,0" Visibility="{Binding CanEditPlacement, Converter={StaticResource EditableStockVisibility}}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="100" />
+                                </Grid.ColumnDefinitions>
+                                <Label Content="Neuer Start X (mm)" Target="{Binding ElementName=OffsetInput}" />
+                                <TextBox x:Name="OffsetInput" Grid.Column="1" Text="{Binding OffsetMm, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+                            <Button x:Name="MoveButton" Margin="0,6,0,8" Content="Teil verschieben" Command="{Binding MoveCommand}"
+                                    Visibility="{Binding CanEditPlacement, Converter={StaticResource EditableStockVisibility}}" />
+                            <TextBlock Text="{Binding RemnantMm, StringFormat='Nutzrest: {0:0.###} mm', TargetNullValue='Nutzrest: –'}" />
+                        </StackPanel>
+                    </GroupBox>
+                    <StackPanel x:Name="PreparationPanel" Visibility="Collapsed">
+                        <TextBlock x:Name="PreparationTitle" Style="{StaticResource MesHeading}" Margin="0,0,0,8" />
+                        <StackPanel x:Name="PreparationLeadInputs">
+                            <TextBlock Text="Anschnittlänge [mm]" />
+                            <TextBox Text="{Binding SeparationLeadInMm, UpdateSourceTrigger=PropertyChanged}" />
+                            <Button Content="Anschnittlänge übernehmen" Click="OnApplyPreparationLead" Margin="0,5,0,0" />
+                        </StackPanel>
+                        <Button x:Name="ContinueButton" Content="Schneidreihenfolge übernehmen und nesten"
+                                Click="OnContinueToNesting" Style="{StaticResource MesPrimary}" Visibility="Collapsed" Margin="0,12,0,0" />
+                        <ContentControl x:Name="PreparationToolsHost" />
+                        <TextBlock x:Name="InlineStatus" Visibility="Collapsed" Text="{Binding Status}"
+                                   TextWrapping="Wrap" Foreground="{StaticResource MesMuted}" Margin="0,8,0,0" />
+                        <Button x:Name="InlineCloseButton" Visibility="Collapsed" Content="Zurück zum Bauteil" Margin="0,8,0,0" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+            <DockPanel Grid.Column="2">
+                <WrapPanel x:Name="PreviewViewTools" DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <Button Content="Einpassen" Command="{Binding FitCommand}" />
+                    <Button x:Name="FitCutButton" Content="Schnitt einpassen" Margin="4,0,0,0"
+                            Click="OnFitCut" IsEnabled="{Binding HasMotion}" />
+                    <Button x:Name="FitFixtureButton" Content="Spannfutter einpassen" Margin="4,0,0,0"
+                            Click="OnFitFixture" IsEnabled="{Binding HasMotion}" />
+                    <CheckBox x:Name="ShowStock" IsChecked="True" Content="Rohstange anzeigen"
+                              VerticalAlignment="Center" Margin="12,0,0,0" Checked="OnStockVisibilityChanged" Unchecked="OnStockVisibilityChanged" />
+                </WrapPanel>
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                    <Expander x:Name="CutOrderPanel" Header="Schneidfolge der Rohstange" Margin="0,0,0,5"
+                              Expanded="OnCutOrderExpanded" Collapsed="OnCutOrderCollapsed">
+                        <DockPanel Margin="0,4,0,2">
+                            <StackPanel x:Name="CutOrderActions" DockPanel.Dock="Right" Margin="6,0,0,0">
+                                <Button Content="Nach oben" Click="OnMoveEarlier" Padding="5,2" />
+                                <Button Content="Nach unten" Click="OnMoveLater" Padding="5,2" Margin="0,4,0,0" />
+                            </StackPanel>
+                            <TextBlock x:Name="CutOrderHint" DockPanel.Dock="Bottom" Margin="0,3,0,0" TextWrapping="Wrap" />
+                            <ListBox x:Name="CutOrderList" ItemsSource="{Binding Cuts}" MaxHeight="104" MinHeight="30"
+                                     AutomationProperties.Name="Schnitte in Schneidreihenfolge">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Number, StringFormat='{}{0}.'}" Margin="0,0,6,0" />
+                                            <TextBlock Text="{Binding Label}" />
+                                            <TextBlock Text="{Binding StartX, StringFormat='X {0:0.##} mm'}" Margin="10,0,0,0" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Expander>
+                    <WrapPanel Margin="0,0,0,5" IsEnabled="{Binding HasMotion}">
+                        <Button x:Name="CutOrderButton" Click="OnOpenCutOrder" Padding="6,2">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="M 1,2 L 12,2 12,7 2,7 2,12 12,12 M 9,9 L 12,12 9,15"
+                                      Width="14" Height="14" Stretch="Uniform" Stroke="#245887"
+                                      StrokeThickness="1.4" Margin="0,0,5,0" />
+                                <TextBlock Text="Schneidreihenfolge" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Text="Vektorabstand (mm)" Margin="10,0,5,0" VerticalAlignment="Center" />
+                        <TextBox x:Name="VectorSpacingInput" Text="10" Width="62" VerticalContentAlignment="Center"
+                                 AutomationProperties.Name="Vektorabstand in Millimetern" />
+                        <TextBlock x:Name="VectorSpacingError" Foreground="{StaticResource MesError}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    </WrapPanel>
+                    <StackPanel x:Name="ContourTools" Visibility="Collapsed" Margin="0,0,0,5" IsEnabled="{Binding HasMotion}">
+                        <StackPanel>
+                            <ComboBox x:Name="ContourEditMode" SelectedIndex="0" MinWidth="155" Margin="0,0,8,0"
+                                      AutomationProperties.Name="Konturbearbeitung">
+                                <ComboBoxItem Content="Konturbearbeitung aus" />
+                                <ComboBoxItem Content="Einstich am Trennschnitt setzen" />
+                                <ComboBoxItem Content="Steg setzen" />
+                                <ComboBoxItem Content="Stege der Kontur entfernen" />
+                                <ComboBoxItem Content="Fase setzen" />
+                            </ComboBox>
+                            <Label Content="Ausfahrt (mm)" Target="{Binding ElementName=LeadOutInput}" />
+                            <TextBox x:Name="LeadOutInput" Text="0" Width="50" Margin="6,0,12,0" />
+                            <Label Content="Stegbreite (mm)" Target="{Binding ElementName=BridgeWidthInput}" />
+                            <TextBox x:Name="BridgeWidthInput" Text="1" Width="50" Margin="6,0,0,0" />
+                            <Label Content="Fasenwinkel (°)" Target="{Binding ElementName=BevelAngleInput}" Margin="8,0,0,0" />
+                            <TextBox x:Name="BevelAngleInput" Text="30" Width="48" Margin="6,0,0,0" />
+                        </StackPanel>
+                        <TextBlock x:Name="ContourEditHint" Margin="0,3,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <WrapPanel VerticalAlignment="Center">
+                        <TextBlock Text="Bahnvorschau" FontWeight="SemiBold" Margin="0,0,16,0"
+                                   ToolTip="Geometrische Vorschau der Schnittkonturen und Verfahrwege" />
+                        <TextBlock Text="■" Foreground="#FF7856BC" Margin="0,0,4,0" />
+                        <TextBlock Text="Verfahren" Margin="0,0,12,0" />
+                        <TextBlock Text="■" Foreground="#FF53821D" Margin="0,0,4,0" />
+                        <TextBlock Text="Schneiden" />
+                        <TextBlock Text="■ Ein-/Ausfahrt" Foreground="#A35B00" Margin="12,0,0,0" />
+                        <TextBlock Text="■ Steg" Foreground="#21778C" Margin="12,0,0,0" />
+                        <TextBlock Text="{Binding CompletedCuts, StringFormat='Abgetrennte Teile: {0}'}" Margin="16,0,0,0"
+                                   ToolTip="Abgetrennte Teile werden für die Ansicht nach unten versetzt." />
+                    </WrapPanel>
+                    <DockPanel Margin="0,4,0,0" IsEnabled="{Binding HasMotion}">
+                        <Button x:Name="PlaybackPlayButton" DockPanel.Dock="Left" Content="Start"
+                                Click="OnPlaybackPlay" />
+                        <Button x:Name="PlaybackPauseButton" DockPanel.Dock="Left" Content="Pause"
+                                Click="OnPlaybackPause" Margin="4,0,0,0" />
+                        <Button x:Name="PlaybackResetButton" DockPanel.Dock="Left" Content="Anfang"
+                                Click="OnPlaybackReset" Margin="4,0,0,0" />
+                        <TextBlock DockPanel.Dock="Left" Margin="8,0,4,0" VerticalAlignment="Center" Text="Tempo" />
+                        <Slider DockPanel.Dock="Left" Width="62" Minimum="0.25" Maximum="1" TickFrequency="0.25"
+                                IsSnapToTickEnabled="True" Value="{Binding PlaybackSpeed, Mode=TwoWay}"
+                                AutomationProperties.Name="Simulationstempo" VerticalAlignment="Center" />
+                        <TextBlock DockPanel.Dock="Left" Width="39" TextAlignment="Right" VerticalAlignment="Center"
+                                   Text="{Binding PlaybackSpeed, StringFormat=P0}" />
+                        <TextBlock DockPanel.Dock="Right" Width="40" TextAlignment="Right" VerticalAlignment="Center"
+                                   Text="{Binding Progress, StringFormat=P0}" />
+                        <Slider x:Name="PlaybackProgressSlider" Minimum="0" Maximum="1" SmallChange="0.01"
+                                LargeChange="0.1" VerticalAlignment="Center" Margin="8,0,0,0"
+                                AutomationProperties.Name="Bahnfortschritt"
+                                Value="{Binding Progress, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    </DockPanel>
+                </StackPanel>
+                <Grid x:Name="Surface" Background="#FF2B2F36"
+                      MouseDown="OnMouseDown" MouseUp="OnMouseUp" MouseMove="OnMouseMove"
+                      LostMouseCapture="OnLostMouseCapture" MouseWheel="OnMouseWheel">
+                    <Viewport3D x:Name="Viewport" ClipToBounds="True" />
+                    <Canvas x:Name="CutOrderMarkers" ClipToBounds="True" SizeChanged="OnCutOrderMarkersResized" />
+                    <TextBlock Margin="8" VerticalAlignment="Bottom" Foreground="#FFE0E0E0" IsHitTestVisible="False"
+                               TextWrapping="Wrap" Text="Links ziehen: drehen · Rechts/Mitte ziehen: verschieben · Rad: zoomen" />
+                </Grid>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</Window>

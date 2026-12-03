@@ -12,30 +12,83 @@ public sealed class FeatureViewModel : ViewModelBase
     private TubeEnd _end;
     private string _contourText;
     private bool _isSelected;
+    private bool _throughBody;
     private string _displayName;
     private string? _failureText;
+    private ProfileFacePlacement? _facePlacement;
 
-    public FeatureViewModel(FeatureKind kind, Guid id, IEnumerable<(string Name, double Value)> values, TubeEnd end, string contourText, Action changed)
+    public FeatureViewModel(FeatureKind kind, Guid id, IEnumerable<(string Name, double Value)> values, TubeEnd end, string contourText,
+        Action changed, bool throughBody = false)
     {
         Kind = kind;
         Id = id;
         _end = end;
         _contourText = contourText;
-        _changed = changed;
+        _changed = () =>
+        {
+            HasEditedInputs = true;
+            changed();
+        };
+        _throughBody = throughBody;
         _displayName = FeatureDescriptors.Label(kind);
         Parameters = [];
         foreach ((string name, double value) in values)
         {
-            Parameters.Add(new ParameterViewModel(name, value, changed));
+            Parameters.Add(new ParameterViewModel(name, value, () =>
+            {
+                if (name == "Angle")
+                    _facePlacement = null;
+                _changed();
+            }));
         }
     }
 
     public FeatureKind Kind { get; }
     public Guid Id { get; }
+    internal bool RequiresExecution { get; init; }
+    internal TubeFeature? ExecutedFeature { get; set; }
+    internal bool HasEditedInputs { get; private set; }
+    internal ProfileFacePlacement? FacePlacement
+    {
+        get => _facePlacement;
+        set
+        {
+            if (Set(ref _facePlacement, value))
+                _changed();
+        }
+    }
+    public bool IsAppliedFeature => RequiresExecution && ExecutedFeature is not null;
     public ObservableCollection<ParameterViewModel> Parameters { get; }
     public IReadOnlyList<TubeEnd> Ends { get; } = Enum.GetValues<TubeEnd>();
     public bool HasEnd => FeatureDescriptors.HasEnd(Kind);
     public bool HasContourText => FeatureDescriptors.HasContourText(Kind);
+    public bool HasInsertionDepth => Kind is FeatureKind.Hole or FeatureKind.Slot or FeatureKind.RectangularCutout
+        or FeatureKind.ContourCutout or FeatureKind.TubePenetration;
+    public bool CanCopyPattern => Parameters.Any(parameter => parameter.Name == "AxialPosition") &&
+        (!RequiresExecution || ExecutedFeature is not null);
+    public IReadOnlyList<string> InsertionDepthOptions { get; } = ["Aktuelle Fläche (eine Seite)", "Vollständiger Körper"];
+    public int InsertionDepthIndex
+    {
+        get => ThroughBody ? 1 : 0;
+        set
+        {
+            if (value is 0 or 1)
+                ThroughBody = value == 1;
+        }
+    }
+
+    public bool ThroughBody
+    {
+        get => _throughBody;
+        set
+        {
+            if (Set(ref _throughBody, value))
+            {
+                OnPropertyChanged(nameof(InsertionDepthIndex));
+                _changed();
+            }
+        }
+    }
 
     public string DisplayName
     {
@@ -65,7 +118,8 @@ public sealed class FeatureViewModel : ViewModelBase
 
     public bool HasFailed => _failureText is not null;
 
-    public string ListLabel => (HasFailed ? "✗ " : string.Empty) + DisplayName;
+    public string ListLabel => (HasFailed ? "✗ " : string.Empty) + DisplayName +
+        (RequiresExecution && ExecutedFeature is null ? " (Entwurf)" : string.Empty);
 
     public void SetFailure(FeatureFailure? failure) =>
         FailureText = failure is null ? null : $"Nicht im 3D-Körper enthalten ({failure.Code}): {failure.Message}";
@@ -83,12 +137,25 @@ public sealed class FeatureViewModel : ViewModelBase
         set { if (Set(ref _contourText, value)) { _changed(); } }
     }
 
-    public static FeatureViewModel FromFeature(TubeFeature f, Action changed)
+    public static FeatureViewModel FromFeature(TubeFeature f, Action changed, bool requiresExecution = false)
     {
         FeatureKind kind = FeatureDescriptors.KindOf(f);
         TubeEnd end = f switch { SlitFeature s => s.End, EndNotchFeature n => n.End, EndMiterFeature m => m.End, _ => TubeEnd.Start };
         string text = f is ContourCutoutFeature c ? PointListParser.Format(c.ContourOutline) : FeatureDescriptors.DefaultContourText;
-        return new FeatureViewModel(kind, f.Id, FeatureDescriptors.Describe(f), end, text, changed);
+        return new FeatureViewModel(kind, f.Id, FeatureDescriptors.Describe(f), end, text, changed,
+            f is TubePenetrationFeature { ThroughBody: true } or IWallCut { ThroughBody: true })
+        {
+            RequiresExecution = requiresExecution,
+            ExecutedFeature = requiresExecution ? f : null,
+            _facePlacement = f.FacePlacement,
+        };
+    }
+
+    internal void NotifyExecuted()
+    {
+        HasEditedInputs = false;
+        OnPropertyChanged(nameof(CanCopyPattern));
+        OnPropertyChanged(nameof(ListLabel));
     }
 
     public (TubeFeature? Feature, IReadOnlyList<ValidationIssue> Issues) Build()
@@ -111,6 +178,6 @@ public sealed class FeatureViewModel : ViewModelBase
         }
 
         double P(string name) => Parameters.First(p => p.Name == name).Value;
-        return (FeatureDescriptors.Create(Kind, Id, _end, P, contour), []);
+        return (FeatureDescriptors.Create(Kind, Id, _end, P, contour, ThroughBody) with { FacePlacement = _facePlacement }, []);
     }
 }

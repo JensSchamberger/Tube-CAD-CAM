@@ -8,7 +8,8 @@ public sealed record StockBar(string BarId, string ProfileKey, string MaterialId
 /// <param name="KerfMm">Cut width consumed by every cut.</param>
 /// <param name="StartTrimMm">Waste removed from the bar start.</param>
 /// <param name="EndTrimMm">Reserved waste at the bar end (not part of the usable length).</param>
-public sealed record NestingSettings(double KerfMm, double StartTrimMm, double EndTrimMm);
+/// <param name="InterPartClearanceMm">Additional waste reserved between successive parts.</param>
+public sealed record NestingSettings(double KerfMm, double StartTrimMm, double EndTrimMm, double InterPartClearanceMm = 0);
 
 public sealed record PlacedPart(string PartId, double OffsetMm, double LengthMm);
 

@@ -87,7 +87,7 @@ public partial class SceneView : UserControl
                 RebuildScene();
                 ApplyCamera();
                 break;
-            case nameof(MainViewModel.SelectedFeature):
+            case nameof(MainViewModel.SelectedFeaturePreview):
             case nameof(MainViewModel.ShowFeaturePreview):
                 RebuildScene();
                 break;
@@ -136,6 +136,7 @@ public partial class SceneView : UserControl
 
         Guid? selected = _vm?.SelectedFeature?.Id;
         bool showAll = _vm?.ShowFeaturePreview == true;
+        FeatureShape? draft = _vm?.SelectedFeaturePreview;
 
         // opening wall of the selected feature, highlighted on top of the body
         if (selected is { } sel)
@@ -154,10 +155,11 @@ public partial class SceneView : UserControl
         }
 
         // optional transparent preview of the cutting volumes (a visual aid only)
-        foreach (FeatureShape shape in scene.PreviewShapes)
+        var shapes = draft is null ? scene.PreviewShapes : scene.PreviewShapes.Where(shape => shape.FeatureId != draft.FeatureId).Append(draft);
+        foreach (FeatureShape shape in shapes)
         {
             bool isSelected = shape.FeatureId == selected;
-            if (!showAll && !isSelected)
+            if (!showAll && (!isSelected || (draft is null && _vm?.SelectedFeature?.IsAppliedFeature == true)))
             {
                 continue;
             }
@@ -241,13 +243,31 @@ public partial class SceneView : UserControl
         Surface.ReleaseMouseCapture();
         if (_vm is not null && e.ChangedButton == MouseButton.Left && !_moved)
         {
-            _vm.SelectFeature(PickFeature(e.GetPosition(Viewport)));
+            Point click = e.GetPosition(Viewport);
+            if (_vm.IsPlacingCut)
+                PlaceCut(click);
+            else
+                _vm.SelectFeature(PickFeature(click));
         }
 
         _button = null;
     }
 
     private void OnMouseWheel(object sender, MouseWheelEventArgs e) => _vm?.Camera.Zoom(e.Delta);
+
+    private void PlaceCut(Point position)
+    {
+        Point3D? surface = null;
+        VisualTreeHelper.HitTest(Viewport, null, result =>
+        {
+            if (result is not RayMeshGeometry3DHitTestResult hit || !ReferenceEquals(hit.ModelHit, _bodyModel))
+                return HitTestResultBehavior.Continue;
+            surface = hit.PointHit;
+            return HitTestResultBehavior.Stop;
+        }, new PointHitTestParameters(position));
+        if (surface is { } point)
+            _vm?.PlaceSelectedCut(new Vector3(point.X, point.Y, point.Z));
+    }
 
     /// <summary>
     /// Front-most hit decides: a preview volume or the wall of an opening selects that feature; the body surface elsewhere

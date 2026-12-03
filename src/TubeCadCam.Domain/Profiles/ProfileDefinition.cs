@@ -13,6 +13,7 @@ namespace TubeCadCam.Domain.Profiles;
 [JsonDerivedType(typeof(UProfile), "u")]
 [JsonDerivedType(typeof(LProfile), "l")]
 [JsonDerivedType(typeof(IProfile), "i")]
+[JsonDerivedType(typeof(HProfile), "h")]
 [JsonDerivedType(typeof(CustomProfile), "custom")]
 public abstract record ProfileDefinition
 {

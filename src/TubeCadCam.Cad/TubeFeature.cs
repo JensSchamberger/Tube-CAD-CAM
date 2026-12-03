@@ -5,6 +5,7 @@ using TubeCadCam.Geometry;
 namespace TubeCadCam.Cad;
 
 public enum TubeEnd { Start, End }
+public sealed record ProfileFacePlacement(int SegmentIndex, double Fraction);
 
 /// <summary>
 /// Machining feature of a tube. All values are CAD geometry in the documented tube coordinate system
@@ -18,8 +19,12 @@ public enum TubeEnd { Start, End }
 [JsonDerivedType(typeof(SlitFeature), "slit")]
 [JsonDerivedType(typeof(EndNotchFeature), "notch")]
 [JsonDerivedType(typeof(EndMiterFeature), "miter")]
+[JsonDerivedType(typeof(TubePenetrationFeature), "tube-penetration")]
 public abstract record TubeFeature(Guid Id)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ProfileFacePlacement? FacePlacement { get; init; }
+
     /// <summary>Checks the feature's own numbers (independent of the tube it sits on).</summary>
     public abstract IReadOnlyList<ValidationIssue> ValidateParameters();
 
@@ -31,10 +36,28 @@ public abstract record TubeFeature(Guid Id)
     protected ValidationIssue Extent(string what) => new("feature.extent-invalid", $"Feature {Id}: {what} must be greater than 0.");
 }
 
+public sealed record TubePenetrationFeature(Guid Id, double AxialPositionMm, double AngleDeg,
+    double OutsideDiameterMm, double InsertionTiltDeg, bool ThroughBody = false) : TubeFeature(Id)
+{
+    public override (double Min, double Max)? AxialRange(double lengthMm) => (AxialPositionMm, AxialPositionMm);
+
+    public override IReadOnlyList<ValidationIssue> ValidateParameters()
+    {
+        var issues = new List<ValidationIssue>();
+        if (!Pos(OutsideDiameterMm)) issues.Add(Extent("Außendurchmesser"));
+        if (!double.IsFinite(AxialPositionMm) || !double.IsFinite(AngleDeg) || AngleDeg is < 0 or >= 360)
+            issues.Add(new("feature.insertion-position", "X-Position und Umfangswinkel müssen gültig sein. Der Umfangswinkel liegt bei 0° bis unter 360°."));
+        if (!(Math.Abs(InsertionTiltDeg) < 89))
+            issues.Add(new("feature.insertion-tilt", "Der Einsteckwinkel muss zwischen −89° und +89° liegen."));
+        return issues;
+    }
+}
+
 /// <summary>A cut through one wall, defined by a planar outline projected along the surface normal.</summary>
 public interface IWallCut
 {
     Guid Id { get; }
+    bool ThroughBody => false;
     double AngleDeg { get; }
     double AxialCenter(double lengthMm);
 
@@ -42,7 +65,8 @@ public interface IWallCut
     Polygon2 Outline(int circleSegments, int cornerSegments);
 }
 
-public sealed record HoleFeature(Guid Id, double AxialPositionMm, double AngleDeg, double DiameterMm) : TubeFeature(Id), IWallCut
+public sealed record HoleFeature(Guid Id, double AxialPositionMm, double AngleDeg, double DiameterMm,
+    bool ThroughBody = false) : TubeFeature(Id), IWallCut
 {
     public double AxialCenter(double lengthMm) => AxialPositionMm;
     public override (double Min, double Max)? AxialRange(double lengthMm) => (AxialPositionMm - (DiameterMm / 2), AxialPositionMm + (DiameterMm / 2));
@@ -52,7 +76,8 @@ public sealed record HoleFeature(Guid Id, double AxialPositionMm, double AngleDe
 
 /// <summary>Rectangular opening; <c>WidthMm</c> tangential, <c>LengthMm</c> axial (before rotation), rotated by <c>RotationDeg</c> in the surface plane.</summary>
 public sealed record RectangularCutoutFeature(
-    Guid Id, double AxialPositionMm, double AngleDeg, double WidthMm, double LengthMm, double CornerRadiusMm = 0, double RotationDeg = 0)
+    Guid Id, double AxialPositionMm, double AngleDeg, double WidthMm, double LengthMm, double CornerRadiusMm = 0,
+    double RotationDeg = 0, bool ThroughBody = false)
     : TubeFeature(Id), IWallCut
 {
     public double AxialCenter(double lengthMm) => AxialPositionMm;
@@ -84,7 +109,8 @@ public sealed record RectangularCutoutFeature(
 }
 
 /// <summary>Slot (Langloch): obround with overall <c>LengthMm</c> along u and <c>WidthMm</c> along v, rotated by <c>RotationDeg</c>.</summary>
-public sealed record SlotFeature(Guid Id, double AxialPositionMm, double AngleDeg, double LengthMm, double WidthMm, double RotationDeg = 0)
+public sealed record SlotFeature(Guid Id, double AxialPositionMm, double AngleDeg, double LengthMm, double WidthMm,
+    double RotationDeg = 0, bool ThroughBody = false)
     : TubeFeature(Id), IWallCut
 {
     public double AxialCenter(double lengthMm) => AxialPositionMm;
@@ -106,7 +132,8 @@ public sealed record SlotFeature(Guid Id, double AxialPositionMm, double AngleDe
 }
 
 /// <summary>Free contour cut-out: closed, simple polygon in the local frame (u axial, v tangential) around the feature centre, rotated by <c>RotationDeg</c>.</summary>
-public sealed record ContourCutoutFeature(Guid Id, double AxialPositionMm, double AngleDeg, Polygon2 ContourOutline, double RotationDeg = 0)
+public sealed record ContourCutoutFeature(Guid Id, double AxialPositionMm, double AngleDeg, Polygon2 ContourOutline,
+    double RotationDeg = 0, bool ThroughBody = false)
     : TubeFeature(Id), IWallCut
 {
     public double AxialCenter(double lengthMm) => AxialPositionMm;

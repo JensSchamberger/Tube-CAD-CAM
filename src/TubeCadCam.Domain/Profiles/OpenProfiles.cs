@@ -65,7 +65,7 @@ public sealed record LProfile(double LegAMm, double LegBMm, double ThicknessMm) 
 }
 
 /// <summary>Parallel-flange I profile with centred web.</summary>
-public sealed record IProfile(double HeightMm, double FlangeWidthMm, double WebThicknessMm, double FlangeThicknessMm)
+public record IProfile(double HeightMm, double FlangeWidthMm, double WebThicknessMm, double FlangeThicknessMm)
     : ProfileDefinition
 {
     public override bool IsClosedSection => false;
@@ -100,4 +100,12 @@ public sealed record IProfile(double HeightMm, double FlangeWidthMm, double WebT
 
         return issues;
     }
+}
+
+/// <summary>Parallel-flange H beam with independently editable height and flange width.</summary>
+public sealed record HProfile(double HeightMm, double FlangeWidthMm, double WebThicknessMm, double FlangeThicknessMm)
+    : IProfile(HeightMm, FlangeWidthMm, WebThicknessMm, FlangeThicknessMm)
+{
+    public override string ProfileKey =>
+        $"h-{Fmt(HeightMm)}x{Fmt(FlangeWidthMm)}x{Fmt(WebThicknessMm)}x{Fmt(FlangeThicknessMm)}";
 }

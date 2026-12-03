@@ -79,6 +79,7 @@ public sealed class ProfileEditorViewModel : ViewModelBase
                 RectangularTubeProfile r => r.IsSquare ? ProfileKind.Square : ProfileKind.Rectangular,
                 UProfile => ProfileKind.U,
                 LProfile => ProfileKind.L,
+                HProfile => ProfileKind.H,
                 IProfile => ProfileKind.I,
                 CustomProfile => ProfileKind.Custom,
                 _ => throw new NotSupportedException($"Unknown profile type {profile.GetType().Name}."),
@@ -130,6 +131,7 @@ public sealed class ProfileEditorViewModel : ViewModelBase
             ProfileKind.U => [("Height", 100), ("FlangeWidth", 50), ("WebThickness", 6), ("FlangeThickness", 8)],
             ProfileKind.L => [("LegA", 50), ("LegB", 50), ("Thickness", 5)],
             ProfileKind.I => [("Height", 100), ("FlangeWidth", 55), ("WebThickness", 4), ("FlangeThickness", 6)],
+            ProfileKind.H => [("Height", 100), ("FlangeWidth", 100), ("WebThickness", 6), ("FlangeThickness", 8)],
             ProfileKind.Custom => [],
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
@@ -153,6 +155,7 @@ public sealed class ProfileEditorViewModel : ViewModelBase
             case ProfileKind.U: return (new UProfile(P("Height"), P("FlangeWidth"), P("WebThickness"), P("FlangeThickness")), []);
             case ProfileKind.L: return (new LProfile(P("LegA"), P("LegB"), P("Thickness")), []);
             case ProfileKind.I: return (new IProfile(P("Height"), P("FlangeWidth"), P("WebThickness"), P("FlangeThickness")), []);
+            case ProfileKind.H: return (new HProfile(P("Height"), P("FlangeWidth"), P("WebThickness"), P("FlangeThickness")), []);
             case ProfileKind.Custom:
                 var (outerLoops, i1) = PointListParser.Parse(_customOuterText, "Outer contour");
                 var (voidLoops, i2) = PointListParser.Parse(_customVoidsText, "Void");

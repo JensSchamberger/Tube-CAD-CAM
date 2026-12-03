@@ -16,7 +16,8 @@ internal enum CutMode
 /// A feature expressed as a cutting prism: <see cref="Footprint"/> in (x, t) coordinates where t = section point · T,
 /// T = N rotated by +90°, extruded along the direction <see cref="N"/> (heights h = section point · N).
 /// </summary>
-internal sealed record Cutter(Guid FeatureId, Vector2 N, CutMode Mode, IReadOnlyList<Polygon2> Footprint, bool IsEndFeature)
+internal sealed record Cutter(Guid FeatureId, Vector2 N, CutMode Mode, IReadOnlyList<Polygon2> Footprint, bool IsEndFeature,
+    double? FaceHeight = null)
 {
     public Vector2 T => new(-N.Y, N.X);
     public double TMin => Footprint.Min(p => p.Bounds.Min.Y);
@@ -44,7 +45,7 @@ internal static class SolidCutters
             switch (f)
             {
                 case IWallCut cut:
-                    SurfacePoint? p = surface.Locate(cut.AngleDeg);
+                    SurfacePoint? p = surface.Locate(cut.AngleDeg, f.FacePlacement);
                     if (p is null)
                     {
                         failures.Add(new FeatureFailure(f.Id, "solid.no-surface", $"The angle {cut.AngleDeg}° does not hit the profile surface."));
@@ -67,7 +68,9 @@ internal static class SolidCutters
 
                         return new Vector2(x, t0 + q.Y);
                     });
-                    cutters.Add(new Cutter(f.Id, p.Normal, CutMode.TopPair, [footprint.AsCounterClockwise()], isEnd));
+                    cutters.Add(new Cutter(f.Id, p.Normal, cut.ThroughBody ? CutMode.AllPairs : CutMode.TopPair,
+                        [footprint.AsCounterClockwise()], isEnd,
+                        f.FacePlacement is null || cut.ThroughBody ? null : p.Position.Dot(p.Normal)));
                     break;
 
                 case SlitFeature slit:
@@ -93,7 +96,10 @@ internal static class SolidCutters
         {
             for (int j = i + 1; j < cutters.Count; j++)
             {
-                bool same = cutters[i].Mode == cutters[j].Mode && cutters[i].N.Dot(cutters[j].N) > 1 - Tolerance.SameDirection;
+                bool same = cutters[i].Mode == cutters[j].Mode && cutters[i].N.Dot(cutters[j].N) > 1 - Tolerance.SameDirection &&
+                    (cutters[i].FaceHeight == cutters[j].FaceHeight ||
+                     Math.Abs(cutters[i].FaceHeight.GetValueOrDefault() - cutters[j].FaceHeight.GetValueOrDefault()) < Tolerance.Weld &&
+                     cutters[i].FaceHeight.HasValue && cutters[j].FaceHeight.HasValue);
                 if (same && cutters[i].TMin - m < cutters[j].TMax && cutters[j].TMin - m < cutters[i].TMax)
                 {
                     parent[Find(j)] = Find(i);

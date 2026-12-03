@@ -42,4 +42,13 @@ public sealed record ImportedStepBody(TubeCadCam.Geometry.TriangleMesh Mesh, dou
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public StepCoordinateTransform? CoordinateTransform { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<IReadOnlyList<TubeCadCam.Geometry.Vector3>>? InteriorContours { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public TubeEndContours? EndContours { get; init; }
 }
+
+public sealed record TubeEndContours(IReadOnlyList<TubeCadCam.Geometry.Vector3>? Start,
+    IReadOnlyList<TubeCadCam.Geometry.Vector3>? End);

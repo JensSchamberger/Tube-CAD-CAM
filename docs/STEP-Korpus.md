@@ -1,5 +1,19 @@
 # STEP-Referenzkorpus
 
+## STEP-Rohre im Windows-Editor nachbearbeiten
+
+Für importierte Rohre mit bestätigter Achse unter **Bearbeitungen → Bohrung → Hinzufügen** eine radiale Bohrung anlegen. X-Position, Winkel und Durchmesser lassen sich im Editor einstellen. OpenCascade prüft an der gewählten Position, ob der Bohrweg Material an einer Stelle trifft und vor der gegenüberliegenden Wand im Freien endet. Der Schnitt zeigt den Materialabtrag in 3D. Fehlgeschlagene Schnitte werden an der jeweiligen Bearbeitung gemeldet.
+
+**Langloch** verwendet X-Position, Umfangswinkel, Länge, Breite und Drehung in der Schnittebene. **Gehrung (stirnseitig)** schneidet wahlweise am Start oder Ende der Rohrachse. Neigung und Kippachse bestimmen die Schnittfläche. Die Position der Fläche folgt der vorhandenen Gehrungsdefinition des parametrischen Editors.
+
+**Rohrdurchführung** schneidet die Öffnung für ein zweites rundes Rohr mit dem eingegebenen Außendurchmesser. X-Position und Umfangswinkel legen die Eintrittsseite fest. Der Einsteckwinkel wird von der radialen Richtung aus gemessen. Bei 0° verläuft die Durchführung quer zur Rohrachse. Positive Werte neigen die Schneidachse in Richtung +X. Standardmäßig endet der Schnitt im freien Bereich hinter der ersten Wand. **Durch den ganzen Körper** führt den Schnitt auch durch das Material auf der gegenüberliegenden Seite. Die Funktion benötigt einen STEP-Import mit bestätigter Rohrachse.
+
+**Hinzufügen** legt einen Entwurf an. **Ausführen** übernimmt die eingestellten Werte in den Körper. Bei Bohrungen und Langlöchern bestimmt **Schnitttiefe**, ob die aktuelle Seite oder der vollständige Körper geschnitten wird. **Kopieren** übernimmt die ausgeführte Bearbeitung und erzeugt zusätzliche Kopien in axialem Abstand oder mit Winkelabstand rund um die Rohrachse.
+
+Das Rohr-CAD-Dokument speichert die Original-STEP-Daten und die hinzugefügten Bearbeitungen. Beim Öffnen berechnet der Editor die Schnitte erneut. Beim Löschen einer Bearbeitung baut er den Körper mit den verbleibenden Bearbeitungen auf. Vorhandene STEP-Bohrungen, Länge und Profil bleiben Geometrie des Imports.
+
+Die Regression prüft an jeder der zehn Referenzdateien einen Langlochschnitt mit 20 × 6 mm und zwei separate Gehrungen mit 15° am Start und Ende. Beim Langloch probiert sie unterschiedliche X-Positionen und Umfangswinkel. Geprüft werden Materialabtrag, die Übernahme der Bearbeitung und ein gültiger geschlossener Körper. Bei Querschnitten ohne Innenkontur kann die Werkzeugtiefe für das Langloch angepasst werden. Der gewählte Schnitt muss im Freien enden und genau einen zusammenhängenden Materialbereich treffen. Die Prüfung bewertet die CAD-Geometrie und den modellierten Materialabtrag.
+
 ## P0 – analytische Ausrichtung
 
 Der Windows-Importer leitet Achskandidaten aus zylindrischen Flächen und aus Kreuzprodukten der flächenstärksten planaren Normalenrichtungen ab. Für die Bewertung zählt die analytisch berechnete Fläche der Zylinder mit paralleler Achse und der längs verlaufenden Ebenen. Die führende Richtung muss mehr als die Hälfte der Körperoberfläche erklären und bei mehreren Richtungen einen Vorsprung von mindestens zehn Prozent der Gesamtfläche haben. Die gefundene Basis richtet Vorschau und Querschnitt rechtshändig auf +X aus. Bei unklarem Ergebnis verwendet die Vorschau die globale Ausdehnung und meldet `step.axis-unconfirmed`. Wenn der mittige Schnitt getrennte Bereiche ergibt, meldet der Import `step.section-disconnected`. Das Dokumentmodell unterstützt einen Außenumriss mit eingeschlossenen Innenumrissen.

@@ -72,7 +72,10 @@ public sealed class SolidDocumentAndViewModelTests : IDisposable
         Assert.Equal(vm.Scene.Solid.Topology.Volume, other.Scene.Solid.Topology.Volume);
 
         double before = other.Scene.Solid.Topology.Volume;
+        other.SelectedFeature = other.Features[0];
         other.Features[0].Parameters.First(p => p.Name == "Diameter").Value = 20;
+        Assert.Equal(before, other.Scene.Solid.Topology.Volume);
+        other.ExecuteSelectedFeature(true);
         Assert.True(other.Scene!.Solid.Topology.Volume < before);                    // the body follows the parametric model
     }
 

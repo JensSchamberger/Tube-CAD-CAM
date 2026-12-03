@@ -14,9 +14,10 @@ public partial class App : System.Windows.Application
         // Composition root: concrete infrastructure is chosen here and nowhere else.
         string userDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TubeCadCam");
         var catalogs = new JsonProfileCatalogProvider(Path.Combine(AppContext.BaseDirectory, "catalogs"), Path.Combine(userDir, "user-profiles.json"));
-        var viewModel = new MainViewModel(new JsonModelDocumentStore(), catalogs, new WpfFileDialogService(), new TubeCadCam.Step.Windows.OpenCascadeStepImporter());
+        var importer = new TubeCadCam.Step.Windows.OpenCascadeStepImporter();
+        var viewModel = new MainViewModel(new JsonModelDocumentStore(), catalogs, new WpfFileDialogService(), importer);
 
-        var window = new MainWindow { DataContext = viewModel };
+        var window = new MainWindow(new OrderPoolViewModel(importer)) { DataContext = viewModel };
         window.Show();
         _ = LoadLibraryAsync(viewModel);
     }

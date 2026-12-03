@@ -97,7 +97,12 @@ internal static class SolidPlanner
                     return (null, new PlanFailure("solid.pairing", "No wall layer found at the cut position."));
                 }
 
-                pairs.Add(new PairPlan(spanning[^2].Facet, spanning[^1].Facet));
+                int upper = members[0].FaceHeight is { } height
+                    ? spanning.FindLastIndex(item => Math.Abs(item.H - height) < Tolerance.Weld && item.Facet.Normal.Dot(n) > 0)
+                    : spanning.Count - 1;
+                if (upper < 1)
+                    return (null, new PlanFailure("solid.profile-edge", "Der Ausschnitt liegt teilweise außerhalb der gewählten Profilfläche."));
+                pairs.Add(new PairPlan(spanning[upper - 1].Facet, spanning[upper].Facet));
             }
             else
             {
